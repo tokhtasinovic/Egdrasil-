@@ -1,1702 +1,1862 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Odi</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#010403">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Moxi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+    background:#010403;color:#e6f4ee;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    touch-action:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  canvas#scene{
+    position:fixed;inset:0;width:100%;height:100%;display:block;
+    cursor:grab;
+  }
+  canvas#scene:active{cursor:grabbing;}
 
-    html, body {
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      overflow: hidden;
-      background: #010504;
-      color: #effff7;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+  .caption-wrap{
+    position:fixed;left:0;right:0;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 64px);
+    display:flex;flex-direction:column;align-items:center;
+    pointer-events:none;z-index:10;
+    transition:opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1);
+  }
+  .meta-line{
+    font-size:12px;font-weight:400;letter-spacing:0.14em;
+    color:rgba(196,232,216,0.68);
+    text-shadow:0 2px 12px rgba(0,0,0,0.9);
+    transition:opacity .5s ease;
+    text-align:center;
+    padding:0 16px;
+  }
 
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
+  .name-block{
+    position:fixed;left:0;right:0;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);
+    display:flex;flex-direction:column;align-items:center;
+    pointer-events:none;z-index:12;
+    opacity:0;transform:translateY(14px);
+    transition:opacity 1.1s cubic-bezier(.22,1,.36,1), transform 1.1s cubic-bezier(.22,1,.36,1);
+  }
+  .name-block.visible{
+    opacity:1;transform:translateY(0);
+  }
+  .name-title{
+    font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    font-size:clamp(38px, 10.5vw, 54px);
+    font-weight:500;
+    letter-spacing:0.08em;
+    line-height:1.05;
+    color:#f3faf5;
+    text-shadow:
+      0 0 28px rgba(42,218,150,0.34),
+      0 0 10px rgba(242,204,110,0.20),
+      0 4px 18px rgba(0,0,0,0.85);
+  }
+  .name-sub{
+    margin-top:8px;
+    font-size:12.5px;
+    font-weight:300;
+    letter-spacing:0.16em;
+    color:rgba(214,238,226,0.72);
+    text-shadow:0 2px 12px rgba(0,0,0,0.9);
+  }
 
-    /* Kirish ekrani: Ochish tugmasi */
-    .intro-overlay {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 12;
-      pointer-events: auto;
-      transition: opacity 0.9s ease, transform 0.9s ease;
-    }
-    .intro-overlay.hidden {
-      opacity: 0;
-      transform: scale(1.18);
-      pointer-events: none;
-    }
+  .controls{
+    position:fixed;left:0;right:0;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 18px);
+    display:flex;justify-content:center;align-items:center;gap:6px;
+    z-index:20;
+    padding:0 10px;
+  }
+  .btn{
+    appearance:none;-webkit-appearance:none;
+    border:none;background:transparent;
+    color:rgba(216,238,228,0.66);
+    font-family:'Inter',-apple-system,sans-serif;
+    font-size:12.5px;font-weight:400;letter-spacing:0.04em;
+    padding:9px 13px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:6px;
+    cursor:pointer;
+    transition:color .25s ease, background .25s ease, transform .18s ease;
+  }
+  .btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.88;}
+  .btn:hover{color:#eafff5;}
+  .btn:active{transform:scale(0.94);}
+  .btn.active{
+    color:#f3fff9;
+    background:rgba(16,185,129,0.14);
+    box-shadow:inset 0 0 0 1px rgba(82,246,174,0.22);
+  }
+  .dot-sep{
+    width:2px;height:2px;border-radius:50%;
+    background:rgba(180,224,205,0.28);
+    pointer-events:none;
+  }
 
-    .open-orb {
-      position: relative;
-      width: 160px;
-      height: 160px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .open-orb::before {
-      content: "";
-      position: absolute;
-      inset: -26px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(36, 238, 152, 0.28) 0%, rgba(246, 206, 98, 0.14) 40%, rgba(0, 0, 0, 0) 72%);
-      animation: orbBreath 3.1s ease-in-out infinite;
-    }
-    .open-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 1.5px solid transparent;
-      border-top-color: rgba(124, 255, 198, 0.92);
-      border-right-color: rgba(250, 214, 114, 0.78);
-      border-bottom-color: rgba(22, 196, 122, 0.32);
-      box-shadow: 0 0 18px rgba(42, 232, 148, 0.22);
-      animation: ringSpin 6.5s linear infinite;
-    }
-    .open-ring.inner {
-      inset: 11px;
-      border-top-color: rgba(250, 216, 116, 0.76);
-      border-left-color: rgba(92, 248, 180, 0.65);
-      border-right-color: transparent;
-      border-bottom-color: transparent;
-      animation: ringSpinRev 9.5s linear infinite;
-    }
-    .open-btn {
-      position: relative;
-      z-index: 2;
-      width: 112px;
-      height: 112px;
-      border-radius: 50%;
-      border: 1px solid rgba(176, 255, 218, 0.45);
-      background: radial-gradient(circle at 36% 28%, rgba(34, 148, 98, 0.56) 0%, rgba(6, 36, 24, 0.82) 72%);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      color: #f6fffa;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 18px;
-      letter-spacing: 1.3px;
-      cursor: pointer;
-      box-shadow:
-        0 0 38px rgba(32, 224, 140, 0.32),
-        inset 0 0 22px rgba(252, 220, 128, 0.20);
-      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    }
-    .open-btn:active {
-      transform: scale(0.93);
-      border-color: rgba(252, 220, 128, 0.82);
-      box-shadow: 0 0 48px rgba(252, 220, 128, 0.45);
-    }
+  .loader{
+    position:fixed;inset:0;z-index:30;
+    background:#010403;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;
+    transition:opacity .7s ease, visibility .7s ease;
+  }
+  .loader.done{opacity:0;visibility:hidden;pointer-events:none;}
+  .loader-ring{
+    width:38px;height:38px;border-radius:50%;
+    border:1.5px solid rgba(42,218,150,0.18);
+    border-top-color:rgba(130,248,198,0.85);
+    border-right-color:rgba(242,204,110,0.55);
+    animation:spin 1.05s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loader-text{
+    font-size:11.5px;letter-spacing:0.22em;text-transform:uppercase;
+    color:rgba(180,224,206,0.62);
+  }
 
-    @keyframes orbBreath {
-      0%, 100% { transform: scale(0.94); opacity: 0.72; }
-      50% { transform: scale(1.10); opacity: 1; }
-    }
-    @keyframes ringSpin { to { transform: rotate(360deg); } }
-    @keyframes ringSpinRev { to { transform: rotate(-360deg); } }
-
-    /* Pastki sokin yozuvlar va tugmalar */
-    .bottom-wrap {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: max(18px, env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding: 0 20px;
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    .phrase-toast {
-      max-width: 340px;
-      padding: 7px 15px;
-      border-radius: 999px;
-      background: rgba(4, 24, 16, 0.82);
-      border: 1px solid rgba(142, 255, 204, 0.32);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: #f2fff8;
-      font-size: 13px;
-      line-height: 1.35;
-      margin-bottom: 10px;
-      opacity: 0;
-      transform: translateY(6px);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-      transition: opacity 0.28s ease, transform 0.28s ease;
-    }
-    .phrase-toast.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    .phrase-toast span {
-      color: rgba(252, 218, 122, 0.92);
-      font-size: 11.5px;
-      margin-left: 6px;
-    }
-
-    .name-reveal {
-      margin-bottom: 12px;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: opacity 0.9s ease, transform 0.9s ease, max-height 0.6s ease;
-      max-height: 0;
-      overflow: hidden;
-    }
-    .name-reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-      max-height: 120px;
-    }
-    .reveal-title {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(32px, 8.2vw, 44px);
-      font-weight: 400;
-      letter-spacing: 1.6px;
-      color: #f8fffb;
-      text-shadow:
-        0 0 28px rgba(68, 245, 166, 0.46),
-        0 0 12px rgba(252, 216, 118, 0.28);
-      line-height: 1.12;
-    }
-    .reveal-line {
-      width: 66px;
-      height: 1px;
-      margin: 8px auto 7px;
-      background: linear-gradient(90deg, transparent, rgba(252, 218, 118, 0.85), rgba(114, 255, 192, 0.72), transparent);
-    }
-    .reveal-sub {
-      font-size: clamp(12.5px, 3.3vw, 14px);
-      font-weight: 300;
-      letter-spacing: 0.4px;
-      color: rgba(224, 252, 238, 0.82);
-    }
-
-    .tree-stats {
-      font-size: 11.5px;
-      letter-spacing: 0.45px;
-      color: rgba(168, 242, 208, 0.62);
-      margin-bottom: 8px;
-      opacity: 0;
-      transition: opacity 0.7s ease;
-      height: 16px;
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-    }
-    .tree-stats.visible { opacity: 1; }
-
-    .controls {
-      display: flex;
-      gap: 18px;
-      align-items: center;
-      justify-content: center;
-      pointer-events: auto;
-      opacity: 0;
-      transition: opacity 0.65s ease;
-      padding: 6px 2px 2px;
-    }
-    .controls.visible { opacity: 1; }
-
-    .btn {
-      background: none;
-      border: none;
-      color: rgba(196, 240, 220, 0.66);
-      font-size: 12.5px;
-      font-family: inherit;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 2px;
-      transition: color 0.2s ease, text-shadow 0.2s ease;
-      white-space: nowrap;
-    }
-    .btn svg {
-      width: 14px;
-      height: 14px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.65;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .btn.active, .btn:active {
-      color: #f8fffb;
-      text-shadow: 0 0 12px rgba(82, 248, 174, 0.45);
-    }
-  </style>
+  .hint{
+    position:fixed;top:calc(env(safe-area-inset-top, 0px) + 16px);left:50%;
+    transform:translateX(-50%);
+    font-size:11px;letter-spacing:0.12em;
+    color:rgba(205,236,222,0.58);
+    background:rgba(4,16,12,0.52);
+    border:1px solid rgba(82,246,174,0.14);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding:6px 14px;border-radius:999px;
+    pointer-events:none;z-index:18;
+    opacity:0;transition:opacity .6s ease;
+    white-space:nowrap;
+  }
+  .hint.show{opacity:1;}
+</style>
 </head>
 <body>
-  <canvas id="canvas"></canvas>
 
-  <div class="intro-overlay" id="introOverlay">
-    <div class="open-orb">
-      <div class="open-ring"></div>
-      <div class="open-ring inner"></div>
-      <button class="open-btn" id="btnOpen" type="button">Ochish</button>
-    </div>
-  </div>
+<div class="loader" id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-text">Yggdrasil</div>
+</div>
 
-  <div class="bottom-wrap">
-    <div class="phrase-toast" id="phraseToast"></div>
+<div class="hint" id="hint">Qisib yaqinlashtiring · Surib ko‘ring</div>
 
-    <div class="name-reveal" id="nameReveal">
-      <div class="reveal-title" id="revealTitle"></div>
-      <div class="reveal-line"></div>
-      <div class="reveal-sub" id="revealSub"></div>
-    </div>
+<canvas id="scene"></canvas>
 
-    <div class="tree-stats" id="treeStats"></div>
+<div class="name-block" id="nameBlock">
+  <div class="name-title" id="nameTitle">Moxi</div>
+  <div class="name-sub" id="nameSub">Minglab tillarda — bitta tuyg‘u</div>
+</div>
 
-    <div class="controls" id="controls">
-      <button class="btn" id="btnZoom" type="button">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-        Yaqindan
-      </button>
-      <button class="btn" id="btnTree" type="button">
-        <svg viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c-3 0-6-2.5-6-6 2.5 0 4.5 1.2 6 3 1.5-1.8 3.5-3 6-3 0 3.5-3 6-6 6z"/><path d="M7 21c2-1.2 3.5-1.8 5-1.8s3 .6 5 1.8"/></svg>
-        Daraxt
-      </button>
-      <button class="btn" id="btnPhoto" type="button">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-2-2-5 4"/></svg>
-        Rasm
-      </button>
-      <button class="btn" id="btnReplay" type="button">
-        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        Qayta
-      </button>
-    </div>
-  </div>
+<div class="caption-wrap" id="captionWrap">
+  <div class="meta-line" id="metaLine">Yuklanmoqda...</div>
+</div>
 
-  <script>
-    // =========================================================================
-    // SOZLAMALAR — rasm nomi, burish burchagi va ism shu yerda
-    // =========================================================================
-    const CONFIG = {
-      ISM: "Odi",
-      QISQA_YOZUV: "Minglab tillarda — bitta tuyg‘u",
-      OCHISH_TUGMA: "Ochish",
-      RASM: "1607B3F0-3938-4D1B-907D-3A73294CFD14.jpeg",
-      RASM_BURISH: 0       // Agar rasm yonbosh chiqsa: -90, 90 yoki 180 qiling
+<nav class="controls" aria-label="Boshqaruv">
+  <button class="btn" id="btnZoom" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    <span id="zoomLabel">Yaqindan</span>
+  </button>
+  <span class="dot-sep"></span>
+  <button class="btn active" id="btnTree" type="button">
+    <svg viewBox="0 0 24 24"><path d="M12 22V12"/><path d="M12 12C12 8 9 5 5 4"/><path d="M12 12C12 8 15 5 19 4"/><path d="M12 12C10 9 7 8 4 9"/><path d="M12 12C14 9 17 8 20 9"/><path d="M8 21c1.5-1.5 3-2 4-2s2.5.5 4 2"/></svg>
+    <span>Daraxt</span>
+  </button>
+  <span class="dot-sep"></span>
+  <button class="btn" id="btnPhoto" type="button">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+    <span>Rasm</span>
+  </button>
+  <span class="dot-sep"></span>
+  <button class="btn" id="btnReplay" type="button">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    <span>Qayta</span>
+  </button>
+</nav>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. ASOSIY SOZLAMALAR (CONFIG)
+     ========================================================================= */
+  const CONFIG = {
+    ISM: "Moxi",
+    IZOH: "Minglab tillarda — bitta tuyg‘u",
+    RASM: "1607B3F0-3938-4D1B-907D-3A73294CFD14.jpeg",
+    RASM_BURISH: 0,       // Surat tik (0 daraja)
+    SEED: 20261228,       // Deterministik organik daraxt shakli
+    // Daraxtning mantiqiy koordinata o'lchami
+    TW: 780,
+    TH: 980,
+    TCX: 390,
+    TCY: 506,
+    // Offscreen bufer o'lchamlari (iPhone XR Safari xotirasiga xavfsiz & tiniq)
+    MAIN_SCALE: 1.88,
+    BACK_SCALE: 1.22,
+    // Animatsiya davomiyligi (soniya)
+    GROW_DUR: 2.35,
+    DISSOLVE_DUR: 4.35,
+    REASSEMBLE_DUR: 3.45,
+    // Qum zarralari soni
+    PARTICLES_MOBILE: 8600,
+    PARTICLES_DESKTOP: 11800,
+    MAX_ZOOM: 5.5,
+    MIN_ZOOM: 1.0,
+    ZOOM_PRESET: 3.15
+  };
+
+  document.title = CONFIG.ISM;
+  document.getElementById('nameTitle').textContent = CONFIG.ISM;
+  document.getElementById('nameSub').textContent = CONFIG.IZOH;
+
+  /* =========================================================================
+     2. 68 XIL TILDA SEVGI IZHORLARI (70 ta ibora)
+     ========================================================================= */
+  const PHRASES = [
+    ["O‘zbekcha", "Men seni sevaman"],
+    ["O‘zbekcha", "Sen mening yuragimsan"],
+    ["Inglizcha", "I love you"],
+    ["Inglizcha", "You are my universe"],
+    ["Arabcha", "أحبك"],
+    ["Turkcha", "Seni seviyorum"],
+    ["Ruscha", "Я тебя люблю"],
+    ["Forscha", "دوستت دارم"],
+    ["Yaponcha", "愛してる"],
+    ["Koreyscha", "사랑해"],
+    ["Xitoycha", "我爱你"],
+    ["Fransuzcha", "Je t'aime"],
+    ["Ispancha", "Te amo"],
+    ["Italyancha", "Ti amo"],
+    ["Nemischa", "Ich liebe dich"],
+    ["Portugalcha", "Eu te amo"],
+    ["Hindcha", "मैं तुमसे प्यार करता हूँ"],
+    ["Urducha", "میں تم سے محبت کرتا ہوں"],
+    ["Qozoqcha", "Мен сені жақсы көремін"],
+    ["Qirg‘izcha", "Мен сени сүйөм"],
+    ["Tojikcha", "Ман туро дӯст медорам"],
+    ["Turkmancha", "Men seni söýýärin"],
+    ["Ozarbayjoncha", "Mən səni sevirəm"],
+    ["Uyg‘urcha", "مەن سېنى سۆيىمەن"],
+    ["Tatarcha", "Мин сине яратам"],
+    ["Grekcha", "Σ' αγαπώ"],
+    ["Gollandcha", "Ik hou van jou"],
+    ["Polshacha", "Kocham cię"],
+    ["Ukraincha", "Я тебе кохаю"],
+    ["Belaruscha", "Я цябе кахаю"],
+    ["Shvedcha", "Jag älskar dig"],
+    ["Norvegcha", "Jeg elsker deg"],
+    ["Fincha", "Minä rakastan sinua"],
+    ["Datcha", "Jeg elsker dig"],
+    ["Islandcha", "Ég elska þig"],
+    ["Chexcha", "Miluji tě"],
+    ["Slovakcha", "Ľúbim ťa"],
+    ["Vengercha", "Szeretlek"],
+    ["Rumincha", "Te iubesc"],
+    ["Bolgarcha", "Обичам те"],
+    ["Serbcha", "Волим те"],
+    ["Xorvatcha", "Volim te"],
+    ["Bosniyacha", "Volim te"],
+    ["Slovencha", "Ljubim te"],
+    ["Makedoncha", "Те сакам"],
+    ["Albancha", "Të dua"],
+    ["Litvacha", "Aš tave myliu"],
+    ["Latishcha", "Es tevi mīlu"],
+    ["Estoncha", "Ma armastan sind"],
+    ["Gruzincha", "მიყვარხარ"],
+    ["Armancha", "Ես քեզ սիրում եմ"],
+    ["Ibroniycha", "אני אוהב אותך"],
+    ["Taycha", "ฉันรักคุณ"],
+    ["Vyetnamcha", "Anh yêu em"],
+    ["Indonezcha", "Aku cinta kamu"],
+    ["Malaycha", "Saya cinta padamu"],
+    ["Filippincha", "Mahal kita"],
+    ["Bengalcha", "আমি তোমায় ভালোবাসি"],
+    ["Tamilcha", "நான் உன்னை காதலிக்கிறேன்"],
+    ["Nepalcha", "म तिमीलाई माया गर्छु"],
+    ["Mo‘g‘ulcha", "Би чамд хайртай"],
+    ["Suaxilicha", "Nakupenda"],
+    ["Somalicha", "Waan ku jeclahay"],
+    ["Katalancha", "T'estimo"],
+    ["Baskcha", "Maite zaitut"],
+    ["Galisiycha", "Quérote"],
+    ["Irlandcha", "Tá grá agam duit"],
+    ["Uelscha", "Rwy'n dy garu di"],
+    ["Shotland-gelcha", "Tha gaol agam ort"],
+    ["Maltacha", "Inħobbok"]
+  ];
+
+  const UNIQUE_LANGS = new Set(PHRASES.map(p => p[0])).size;
+
+  /* =========================================================================
+     3. MATEMATIKA, DETERMINISTIK TASODIF VA 2D FBM SHOVQIN
+     ========================================================================= */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutQuart = t => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+
+  function createRNG(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+  }
 
-    // 60 xil tildagi sevgi izhorlari (daraxt bo'ylab 1 600+ marta teriladi)
-    const PHRASES = [
-      ["Men seni sevaman", "O‘zbekcha"],
-      ["I love you", "Inglizcha"],
-      ["Je t'aime", "Fransuzcha"],
-      ["Seni seviyorum", "Turkcha"],
-      ["Ti amo", "Italyancha"],
-      ["Te amo", "Ispancha"],
-      ["Ich liebe dich", "Nemischa"],
-      ["Я тебя люблю", "Ruscha"],
-      ["愛してる", "Yaponcha"],
-      ["사랑해", "Koreyscha"],
-      ["أحبك", "Arabcha"],
-      ["Eu te amo", "Portugalcha"],
-      ["Σ' αγαπώ", "Yunoncha"],
-      ["Ik hou van jou", "Gollandcha"],
-      ["我爱你", "Xitoycha"],
-      ["मैं तुमसे प्यार करता हूँ", "Hindcha"],
-      ["دوستت دارم", "Forscha"],
-      ["Мен сені сүйемін", "Qozoqcha"],
-      ["Мен сени сүйөм", "Qirg‘izcha"],
-      ["Mən səni sevirəm", "Ozarbayjoncha"],
-      ["Ман туро дӯст медорам", "Tojikcha"],
-      ["Men seni söýýärin", "Turkmancha"],
-      ["مەن سېنى ياخشى كۆرىمەن", "Uyg‘urcha"],
-      ["Kocham cię", "Polyakcha"],
-      ["Jag älskar dig", "Shvedcha"],
-      ["Jeg elsker deg", "Norvegcha"],
-      ["Minä rakastan sinua", "Fincha"],
-      ["Miluji tě", "Chexcha"],
-      ["Я тебе кохаю", "Ukraincha"],
-      ["Te iubesc", "Rumuncha"],
-      ["Szeretlek", "Vengercha"],
-      ["Обичам те", "Bolgarcha"],
-      ["Volim te", "Xorvatcha"],
-      ["ฉันรักคุณ", "Taycha"],
-      ["Anh yêu em", "Vyetnamcha"],
-      ["Aku cinta kamu", "Indonezcha"],
-      ["Saya cinta padamu", "Malaycha"],
-      ["Nakupenda", "Suaxili"],
-      ["მიყვარხარ", "Gruzincha"],
-      ["Ես քեզ սիրում եմ", "Armancha"],
-      ["אני אוהב אותך", "Ibroniycha"],
-      ["Ég elska þig", "Islandcha"],
-      ["Mahal kita", "Filippincha"],
-      ["Të dua", "Albancha"],
-      ["T'estimo", "Katalancha"],
-      ["Mi amas vin", "Esperanto"],
-      ["Aloha wau iā ʻoe", "Gavayicha"],
-      ["Aš tave myliu", "Litvacha"],
-      ["Es tevi mīlu", "Latishcha"],
-      ["Ľúbim ťa", "Slovakcha"],
-      ["Ljubim te", "Slovencha"],
-      ["Jeg elsker dig", "Daniyacha"],
-      ["Те сакам", "Makedoncha"],
-      ["Би чамд хайртай", "Mo‘g‘ulcha"],
-      ["Мин сине яратам", "Tatarcha"],
-      ["Мин һине яратам", "Boshqirdcha"],
-      ["Я кахаю цябе", "Belaruscha"],
-      ["Ma armastan sind", "Estoncha"],
-      ["Волим те", "Serbcha"],
-      ["Tá grá agam duit", "Irlandcha"]
+  function hash2(ix, iy, seed) {
+    let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function noise2(x, y, seed = 1337) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const a = hash2(ix, iy, seed);
+    const b = hash2(ix + 1, iy, seed);
+    const c = hash2(ix, iy + 1, seed);
+    const d = hash2(ix + 1, iy + 1, seed);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+
+  function fbm2(x, y, octaves = 3, seed = 1337) {
+    let val = 0, amp = 1, freq = 1, norm = 0;
+    for (let i = 0; i < octaves; i++) {
+      val += amp * (noise2(x * freq, y * freq, seed + i * 97) * 2 - 1);
+      norm += amp;
+      amp *= 0.5;
+      freq *= 2.04;
+    }
+    return val / norm;
+  }
+
+  function catmullRom(ctrl, segsPerSpan = 12) {
+    const out = [];
+    const n = ctrl.length;
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = ctrl[Math.max(0, i - 1)];
+      const p1 = ctrl[i];
+      const p2 = ctrl[i + 1];
+      const p3 = ctrl[Math.min(n - 1, i + 2)];
+      for (let s = 0; s < segsPerSpan; s++) {
+        const t = s / segsPerSpan;
+        const t2 = t * t, t3 = t2 * t;
+        const x = 0.5 * (
+          2 * p1[0] +
+          (-p0[0] + p2[0]) * t +
+          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
+        );
+        const y = 0.5 * (
+          2 * p1[1] +
+          (-p0[1] + p2[1]) * t +
+          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
+        );
+        out.push([x, y]);
+      }
+    }
+    out.push([ctrl[n - 1][0], ctrl[n - 1][1]]);
+    return out;
+  }
+
+  function buildArcTable(pts) {
+    const cum = new Float32Array(pts.length);
+    for (let i = 1; i < pts.length; i++) {
+      cum[i] = cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    return { pts, cum, total: cum[pts.length - 1] };
+  }
+
+  function sampleArc(arc, dist) {
+    const { pts, cum, total } = arc;
+    const d = clamp(dist, 0, total);
+    let lo = 0, hi = pts.length - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (cum[mid] <= d) lo = mid; else hi = mid;
+    }
+    const span = Math.max(0.0001, cum[hi] - cum[lo]);
+    const t = (d - cum[lo]) / span;
+    const x = lerp(pts[lo][0], pts[hi][0], t);
+    const y = lerp(pts[lo][1], pts[hi][1], t);
+    const dx = pts[hi][0] - pts[lo][0];
+    const dy = pts[hi][1] - pts[lo][1];
+    return { x, y, ang: Math.atan2(dy, dx), t: d / Math.max(0.001, total) };
+  }
+
+  /* =========================================================================
+     4. KANVAS VA SAHNA HOLATI
+     ========================================================================= */
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const loaderEl = document.getElementById('loader');
+  const metaLineEl = document.getElementById('metaLine');
+  const captionWrapEl = document.getElementById('captionWrap');
+  const nameBlockEl = document.getElementById('nameBlock');
+  const hintEl = document.getElementById('hint');
+  const btnZoom = document.getElementById('btnZoom');
+  const zoomLabel = document.getElementById('zoomLabel');
+  const btnTree = document.getElementById('btnTree');
+  const btnPhoto = document.getElementById('btnPhoto');
+  const btnReplay = document.getElementById('btnReplay');
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+  let bgCanvas = document.createElement('canvas');
+  let treeBackCanvas = document.createElement('canvas');
+  let treeMainCanvas = document.createElement('canvas');
+  let maskCanvas = document.createElement('canvas');
+  let maskCtx = maskCanvas.getContext('2d');
+
+  // 'growing' | 'tree' | 'dissolving' | 'photo' | 'reassembling'
+  let mode = 'growing';
+  let modeTime = 0;
+  let globalTime = 0;
+  let lastTS = performance.now();
+  let renderedPhraseCount = 0;
+
+  const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tzoom: 1 };
+  let isDragging = false;
+  let lastPointerX = 0, lastPointerY = 0;
+  let pinchStartDist = 0, pinchStartZoom = 1;
+  let activePointers = new Map();
+  let lastTapTime = 0;
+  let hintShown = false;
+
+  let pulseArcs = [];
+  let ambientSpores = [];
+  let bgStars = [];
+  let crownSparkles = [];
+
+  let photoImg = null;
+  let photoLoaded = false;
+  let photoFailed = false;
+  let photoDataCache = null;
+
+  let sandReady = false;
+  let sandCount = 0;
+  let sandTX, sandTY;
+  let sandTR, sandTG, sandTB;
+  let sandPX, sandPY;
+  let sandPR, sandPG, sandPB;
+  let sandSize;
+  let sandDelay1, sandCloudX, sandCloudY;
+  let sandDelay2, sandSwirlAmp, sandPhase;
+  let sandAlphaBase, sandSparkleFreq;
+  let sandRevDelay1, sandRevDelay2;
+
+  /* =========================================================================
+     5. REALISTIK KOSMIK NEBULA FON
+     ========================================================================= */
+  function buildBackground() {
+    const bw = Math.max(1, Math.round(viewW * dpr));
+    const bh = Math.max(1, Math.round(viewH * dpr));
+    bgCanvas.width = bw;
+    bgCanvas.height = bh;
+    const bctx = bgCanvas.getContext('2d');
+
+    const nw = 96;
+    const nh = Math.max(96, Math.round(96 * (bh / Math.max(1, bw))));
+    const nCan = document.createElement('canvas');
+    nCan.width = nw;
+    nCan.height = nh;
+    const nctx = nCan.getContext('2d');
+    const img = nctx.createImageData(nw, nh);
+    const data = img.data;
+    const cx = nw * 0.5;
+    const cy = nh * 0.49;
+
+    for (let y = 0; y < nh; y++) {
+      for (let x = 0; x < nw; x++) {
+        const dx = (x - cx) / (nw * 0.52);
+        const dy = (y - cy) / (nh * 0.48);
+        const r2 = dx * dx + dy * dy;
+
+        const n1 = fbm2(x * 0.065 + 1.3, y * 0.065 - 0.7, 3, CONFIG.SEED + 71) * 0.5 + 0.5;
+        const n2 = fbm2(x * 0.12 - 4.1, y * 0.12 + 2.9, 3, CONFIG.SEED + 193) * 0.5 + 0.5;
+        const cloud = n1 * 0.65 + n2 * 0.35;
+
+        const crownGlow = Math.exp(-Math.pow(dx / 0.85, 2) - Math.pow((dy + 0.32) / 0.56, 2));
+        const rootGlow  = Math.exp(-Math.pow(dx / 0.88, 2) - Math.pow((dy - 0.44) / 0.42, 2));
+        const coreGlow  = Math.exp(-Math.pow(dx / 0.30, 2) - Math.pow((dy - 0.04) / 0.34, 2));
+        const vig = Math.exp(-r2 * 0.72);
+
+        const r = 1 + 5 * (crownGlow + rootGlow) * cloud + 24 * coreGlow * (0.45 + 0.55 * n1) + 2 * vig;
+        const g = 3 + 38 * (crownGlow * 0.95 + rootGlow * 0.68) * (0.35 + 0.85 * cloud) + 54 * coreGlow * (0.5 + 0.5 * cloud) + 6 * vig;
+        const b = 4 + 26 * (crownGlow * 0.85 + rootGlow * 0.62) * (0.3 + 0.82 * cloud) + 24 * coreGlow * (0.4 + 0.5 * n2) + 5 * vig;
+
+        const idx = (y * nw + x) * 4;
+        data[idx]     = clamp(r, 0, 255);
+        data[idx + 1] = clamp(g, 0, 255);
+        data[idx + 2] = clamp(b, 0, 255);
+        data[idx + 3] = 255;
+      }
+    }
+    nctx.putImageData(img, 0, 0);
+
+    bctx.imageSmoothingEnabled = true;
+    bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(nCan, 0, 0, bw, bh);
+
+    const gCore = bctx.createRadialGradient(bw * 0.5, bh * 0.49, 0, bw * 0.5, bh * 0.49, Math.min(bw, bh) * 0.42);
+    gCore.addColorStop(0, 'rgba(34, 168, 114, 0.14)');
+    gCore.addColorStop(0.35, 'rgba(18, 92, 68, 0.08)');
+    gCore.addColorStop(0.65, 'rgba(196, 152, 58, 0.03)');
+    gCore.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    bctx.fillStyle = gCore;
+    bctx.fillRect(0, 0, bw, bh);
+
+    const srng = createRNG(CONFIG.SEED + 555);
+    bgStars = [];
+    const starCount = Math.round(clamp((viewW * viewH) / 2400, 140, 320));
+    for (let i = 0; i < starCount; i++) {
+      const tintPick = srng();
+      const col = tintPick > 0.78 ? '255,232,174' : (tintPick > 0.45 ? '186,255,228' : '225,238,248');
+      bgStars.push({
+        x: srng(),
+        y: srng(),
+        r: (srng() < 0.85 ? 0.55 + srng() * 0.95 : 1.3 + srng() * 1.1),
+        a: 0.14 + srng() * 0.52,
+        ph: srng() * TAU,
+        spd: 0.4 + srng() * 1.25,
+        col
+      });
+    }
+  }
+
+  /* =========================================================================
+     6. UZLUKSIZ LOKI YGGDRASIL DARAXTI GEOMETRIYASI
+     ========================================================================= */
+  const PALETTE = {
+    deep:    { glow: [6, 98, 72],    core: [18, 166, 118], text: 'rgba(130, 224, 186, 0.62)' },
+    emerald: { glow: [14, 194, 126], core: [84, 248, 178], text: 'rgba(198, 255, 232, 0.82)' },
+    mint:    { glow: [38, 226, 158], core: [176, 255, 226],text: 'rgba(222, 255, 242, 0.86)' },
+    gold:    { glow: [222, 168, 56], core: [255, 232, 150],text: 'rgba(255, 236, 174, 0.90)' }
+  };
+
+  function generateTreeData() {
+    const rnd = createRNG(CONFIG.SEED);
+    const strands = [];
+    const textCurves = [];
+    const sparklePoints = [];
+    pulseArcs = [];
+
+    const boughTargets = [
+      [-352, -22],  [-344, -108], [-314, -210], [-244, -304], [-152, -368],
+      [-64,  -402], [22,   -408], [124,  -378], [226,  -316], [312,  -218],
+      [348,  -120], [344,  -18],  [-266, -162], [274,  -150], [-110, -338],
+      [152,  -332], [-200, -248], [192,  -260], [-302, -62],  [306,  -56],
+      [-28,  -388], [76,   -386]
+    ];
+    const rootTargets = [
+      [-362, 228], [-328, 306], [-258, 366], [-172, 396], [-88,  412],
+      [-14,  404], [64,   408], [148,  394], [234,  354], [312,  302],
+      [358,  232], [-242, 272], [248,  268], [-134, 334], [128,  330],
+      [-48,  362], [44,   356], [-296, 260], [294,  256], [-194, 314],
+      [198,  308], [4,    416]
     ];
 
-    // DOM elementlari
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    const introOverlay = document.getElementById("introOverlay");
-    const btnOpen = document.getElementById("btnOpen");
-    const controls = document.getElementById("controls");
-    const btnZoom = document.getElementById("btnZoom");
-    const btnTree = document.getElementById("btnTree");
-    const btnPhoto = document.getElementById("btnPhoto");
-    const btnReplay = document.getElementById("btnReplay");
-    const treeStats = document.getElementById("treeStats");
-    const phraseToast = document.getElementById("phraseToast");
-    const nameReveal = document.getElementById("nameReveal");
-    const revealTitle = document.getElementById("revealTitle");
-    const revealSub = document.getElementById("revealSub");
-
-    document.title = CONFIG.ISM || "Vaqt Daraxti";
-    btnOpen.textContent = CONFIG.OCHISH_TUGMA;
-    revealTitle.textContent = CONFIG.ISM;
-    revealSub.textContent = CONFIG.QISQA_YOZUV;
-
-    // Matematik yordamchilar
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const lerp = (a, b, t) => a + (b - a) * t;
-    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-    const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-    function mulberry32(seed) {
-      let a = seed >>> 0;
-      return () => {
-        a |= 0;
-        a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    function evalCubic(b, t) {
-      const mt = 1 - t;
-      const mt2 = mt * mt, mt3 = mt2 * mt;
-      const t2 = t * t, t3 = t2 * t;
-      return {
-        x: mt3 * b.x0 + 3 * mt2 * t * b.x1 + 3 * mt * t2 * b.x2 + t3 * b.x3,
-        y: mt3 * b.y0 + 3 * mt2 * t * b.y1 + 3 * mt * t2 * b.y2 + t3 * b.y3
-      };
-    }
-
-    function evalCubicTan(b, t) {
-      const mt = 1 - t;
-      return {
-        dx: 3 * mt * mt * (b.x1 - b.x0) + 6 * mt * t * (b.x2 - b.x1) + 3 * t * t * (b.x3 - b.x2),
-        dy: 3 * mt * mt * (b.y1 - b.y0) + 6 * mt * t * (b.y2 - b.y1) + 3 * t * t * (b.y3 - b.y2)
-      };
-    }
-
-    function sampleArcTable(b, steps = 26) {
-      const pts = [];
-      let total = 0;
-      let minY = Infinity, maxY = -Infinity;
-      let prev = evalCubic(b, 0);
-      pts.push({ t: 0, s: 0, x: prev.x, y: prev.y });
-      if (prev.y < minY) minY = prev.y;
-      if (prev.y > maxY) maxY = prev.y;
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        const p = evalCubic(b, t);
-        total += Math.hypot(p.x - prev.x, p.y - prev.y);
-        pts.push({ t, s: total, x: p.x, y: p.y });
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
-        prev = p;
-      }
-      b.pts = pts;
-      b.len = total;
-      b.minY = minY;
-      b.maxY = maxY;
-    }
-
-    function tAtArcLen(b, dist) {
-      const pts = b.pts;
-      if (dist <= 0) return 0;
-      if (dist >= b.len) return 1;
-      let lo = 0, hi = pts.length - 1;
-      while (lo + 1 < hi) {
-        const mid = (lo + hi) >> 1;
-        if (pts[mid].s < dist) lo = mid;
-        else hi = mid;
-      }
-      const span = Math.max(0.0001, pts[hi].s - pts[lo].s);
-      return lerp(pts[lo].t, pts[hi].t, (dist - pts[lo].s) / span);
-    }
-
-    // Yuqori aniqlikdagi chap/o'ng daraxt keshlari (iPhone XR uchun xotira tejamkor: ~16 MB)
-    const BASE_W = 660;
-    const BASE_H = 760;
-    const OFFSET_Y = 14;
-    const BUF_SCALE = 2.0;
-    const BUF_W = Math.round(BASE_W * BUF_SCALE);
-    const BUF_H = Math.round(BASE_H * BUF_SCALE);
-    const PIVOT_Y = 215;       // Pastki ildizlar birikib qolib, tepa shoxlar arka kabi ochiladi
-    const PORTAL_CY = 2;
-    const PORTAL_R = 116;
-
-    const leftTreeCanvas = document.createElement("canvas");
-    leftTreeCanvas.width = BUF_W;
-    leftTreeCanvas.height = BUF_H;
-    const lctx = leftTreeCanvas.getContext("2d");
-
-    const rightTreeCanvas = document.createElement("canvas");
-    rightTreeCanvas.width = BUF_W;
-    rightTreeCanvas.height = BUF_H;
-    const rctx = rightTreeCanvas.getContext("2d");
-
-    // Bir marta chiziladigan chuqur kosmik fon
-    const bgCanvas = document.createElement("canvas");
-    const bgCtx = bgCanvas.getContext("2d");
-
-    let W = 0, H = 0, dpr = 1;
-    let artScale = 1, artCX = 0, artCY = 0;
-
-    // Holatlar: 'intro' | 'growing' | 'tree' | 'revealing' | 'photo' | 'closing'
-    let stage = "intro";
-    let stageTime = 0;
-    let totalTime = 0;
-    let lastTs = 0;
-    let partAmount = 0;
-    let portalAlpha = 0;
-    let swayBoost = 0;
-    let curSceneScale = 1;
-
-    // Yumshoq o'tishlar uchun boshlang'ich qiymatlar
-    let transStartPart = 0;
-    let transStartPortal = 0;
-    let transStartScale = 1;
-
-    // Kamera (zoom/pan)
-    let zoom = 1, targetZoom = 1;
-    let panX = 0, panY = 0, targetPanX = 0, targetPanY = 0;
-    let zoomedFlag = false;
-    const activePointers = new Map();
-    let pinchStartDist = 0, pinchStartZoom = 1, pinchMidX = 0, pinchMidY = 0;
-    let dragBaseX = 0, dragBaseY = 0, downX = 0, downY = 0, lastTap = 0;
-
-    let timers = [];
-    let toastTimer = null;
-    function clearTimers() {
-      timers.forEach(clearTimeout);
-      timers = [];
-    }
-    function schedule(fn, ms) {
-      timers.push(setTimeout(fn, ms));
-    }
-
-    // Daraxt ma'lumotlari
-    let allBranches = [];
-    let growBranches = [];
-    let waveBranches = [];
-    let pulseSparks = [];
-    let phraseSpots = [];
-    let totalPhrases = 0;
-
-    // Rasm holati
-    let photoImg = null;
-    let photoLoaded = false;
-    let photoFailed = false;
-
-    // Suzib yuruvchi oltin-zumrad zarralar
-    const dust = Array.from({ length: 64 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.7 + Math.random() * 2.1,
-      vy: 0.008 + Math.random() * 0.022,
-      drift: (Math.random() - 0.5) * 0.012,
-      phase: Math.random() * Math.PI * 2,
-      gold: Math.random() > 0.56
-    }));
-
-    // Portal atrofida aylanadigan uchqunlar
-    const rimOrbs = Array.from({ length: 28 }, (_, i) => ({
-      angle: (i / 28) * Math.PI * 2,
-      speed: (i % 2 === 0 ? 1 : -1) * (0.28 + Math.random() * 0.42),
-      radiusOff: (Math.random() - 0.5) * 16,
-      size: 1.0 + Math.random() * 1.9,
-      gold: i % 3 === 0
-    }));
-
-    // Kirish ekrani uchun nafas oluvchi xira vaqt yoylari
-    const introArcs = Array.from({ length: 10 }, (_, i) => ({
-      angle: (i / 10) * Math.PI * 2,
-      curve: (i % 2 === 0 ? 1 : -1) * (0.4 + (i % 3) * 0.25),
-      gold: i % 3 === 0
-    }));
-
-    // ---------------------------------------------------------
-    // 0. CHUQUR KOSMIK YGGDRASIL FONI (1 marta keshlanadi)
-    // ---------------------------------------------------------
-    function buildBackground() {
-      const bw = Math.round(W * dpr);
-      const bh = Math.round(H * dpr);
-      bgCanvas.width = bw;
-      bgCanvas.height = bh;
-      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Asosiy zumrad-qora koinot foni
-      const base = bgCtx.createRadialGradient(W * 0.5, H * 0.40, 10, W * 0.5, H * 0.44, Math.max(W, H) * 0.78);
-      base.addColorStop(0, "#0b3524");
-      base.addColorStop(0.32, "#051a12");
-      base.addColorStop(0.68, "#020b08");
-      base.addColorStop(1, "#000302");
-      bgCtx.fillStyle = base;
-      bgCtx.fillRect(0, 0, W, H);
-
-      // Yuqori gumbaz ortidagi yumshoq zumrad-oltin tumanliklar
-      const nebulae = [
-        { x: W * 0.50, y: H * 0.28, r: W * 0.62, c0: "rgba(22, 186, 114, 0.16)", c1: "rgba(0,0,0,0)" },
-        { x: W * 0.24, y: H * 0.34, r: W * 0.42, c0: "rgba(18, 134, 96, 0.11)", c1: "rgba(0,0,0,0)" },
-        { x: W * 0.76, y: H * 0.34, r: W * 0.42, c0: "rgba(18, 134, 96, 0.11)", c1: "rgba(0,0,0,0)" },
-        { x: W * 0.50, y: H * 0.45, r: W * 0.26, c0: "rgba(240, 198, 86, 0.085)", c1: "rgba(0,0,0,0)" },
-        { x: W * 0.50, y: H * 0.66, r: W * 0.52, c0: "rgba(16, 128, 82, 0.12)", c1: "rgba(0,0,0,0)" }
-      ];
-      for (const n of nebulae) {
-        const g = bgCtx.createRadialGradient(n.x, n.y, 4, n.x, n.y, n.r);
-        g.addColorStop(0, n.c0);
-        g.addColorStop(1, n.c1);
-        bgCtx.fillStyle = g;
-        bgCtx.fillRect(0, 0, W, H);
-      }
-
-      // Uzoqdagi xira multikoinot vaqt chiziqlari
-      bgCtx.save();
-      bgCtx.lineWidth = 0.8;
-      for (let i = 0; i < 6; i++) {
-        const side = i % 2 === 0 ? -1 : 1;
-        const spread = 0.3 + Math.floor(i / 2) * 0.22;
-        bgCtx.strokeStyle = i % 3 === 0 ? "rgba(248, 212, 114, 0.05)" : "rgba(72, 236, 164, 0.05)";
-        bgCtx.beginPath();
-        bgCtx.moveTo(W * 0.5, H * 0.92);
-        bgCtx.bezierCurveTo(
-          W * (0.5 + side * spread * 0.18), H * 0.55,
-          W * (0.5 + side * spread * 0.95), H * 0.28,
-          W * (0.5 + side * spread * 1.15), H * 0.02
-        );
-        bgCtx.stroke();
-      }
-      bgCtx.restore();
-
-      // Chuqur yulduzli osmon (220 ta yulduz)
-      const rnd = mulberry32(99104);
-      for (let i = 0; i < 220; i++) {
-        const sx = rnd() * W;
-        const sy = rnd() * H;
-        const sr = rnd() < 0.82 ? 0.45 + rnd() * 0.8 : 1.0 + rnd() * 1.15;
-        const a = 0.14 + rnd() * 0.48;
-        const tint = rnd();
-        bgCtx.fillStyle = tint > 0.72
-          ? `rgba(255, 228, 152, ${a})`
-          : (tint > 0.42 ? `rgba(148, 255, 210, ${a})` : `rgba(232, 255, 246, ${a})`);
-        bgCtx.beginPath();
-        bgCtx.arc(sx, sy, sr, 0, Math.PI * 2);
-        bgCtx.fill();
-      }
-    }
-
-    function resize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      artScale = Math.min((W * 1.08) / BASE_W, (H * 0.78) / 720);
-      artCX = W / 2;
-      artCY = H * 0.435;
-      buildBackground();
-      clampPan();
-    }
-    window.addEventListener("resize", resize);
-    resize();
-
-    function clampPan() {
-      const maxX = Math.max(0, (W * 0.50) * (targetZoom - 1));
-      const maxY = Math.max(0, (H * 0.44) * (targetZoom - 1));
-      targetPanX = clamp(targetPanX, -maxX, maxX);
-      targetPanY = clamp(targetPanY, -maxY, maxY);
-    }
-
-    // ---------------------------------------------------------
-    // 1. LOKI / YGGDRASIL GEOMETRIYASI (400 TA ESHTIRILGAN SHOX)
-    // ---------------------------------------------------------
-    function buildTreeGeometry() {
-      const rnd = mulberry32(20261227);
-      allBranches = [];
-
-      const addBranch = (side, tier, x0, y0, x1, y1, x2, y2, x3, y3, w0, w1, depth) => {
-        const b = {
-          side, tier, x0, y0, x1, y1, x2, y2, x3, y3,
-          w0, w1, depth,
-          goldBias: rnd(),
-          growDelay: 0,
-          growDur: 0.7
-        };
-        sampleArcTable(b, tier === 3 ? 18 : 26);
-
-        // O'sish ketma-ketligi: tana -> ildizlar -> asosiy shoxlar -> mayda novdalar
-        if (tier === 0) {
-          b.growDelay = rnd() * 0.14;
-          b.growDur = 0.28 + rnd() * 0.10;
-        } else if (tier === 4) {
-          b.growDelay = 0.10 + rnd() * 0.20;
-          b.growDur = 0.40 + rnd() * 0.18;
-        } else if (tier === 1) {
-          b.growDelay = 0.18 + rnd() * 0.18;
-          b.growDur = 0.42 + rnd() * 0.18;
-        } else if (tier === 2) {
-          b.growDelay = 0.36 + rnd() * 0.24;
-          b.growDur = 0.34 + rnd() * 0.14;
+    function growTwig(ox, oy, ang, length, width, depth, maxD, ctype, layer, sOff) {
+      if (depth > maxD || length < 15) return;
+      const steps = Math.max(7, Math.floor(length / 10));
+      const pts = [[ox, oy]];
+      let cx = ox, cy = oy, ca = ang;
+      const seg = length / steps;
+      const isCrown = oy < -10;
+      for (let k = 1; k <= steps; k++) {
+        const nv = fbm2(cx * 0.011 + sOff, cy * 0.011, 3, CONFIG.SEED + 200 + depth * 17);
+        if (isCrown) {
+          const curlFactor = Math.abs(ox) > 250 ? 0.014 : 0.030;
+          ca += nv * 0.25 - Math.sin(ca + Math.PI * 0.5) * curlFactor;
         } else {
-          b.growDelay = 0.50 + rnd() * 0.24;
-          b.growDur = 0.28 + rnd() * 0.12;
+          ca += nv * 0.27;
         }
+        cx += Math.cos(ca) * seg;
+        cy += Math.sin(ca) * seg;
+        pts.push([cx, cy]);
+      }
 
-        allBranches.push(b);
-        return b;
-      };
-
-      [-1, 1].forEach((side) => {
-        // 1) Markaziy spiral eshilgan tana tolalari (har tomonda 18 ta)
-        for (let i = 0; i < 18; i++) {
-          const f = i / 17;
-          const phase = f * Math.PI * 2.2 + (side === 1 ? 0 : Math.PI);
-          const baseX = side * (2 + f * 34 + (rnd() - 0.5) * 6);
-          const c1x = side * (2 + f * 24) + Math.sin(phase) * 16;
-          const c2x = side * (2 + f * 24) - Math.sin(phase) * 15;
-          const topX = side * (4 + f * 48 + (rnd() - 0.5) * 8);
-          addBranch(
-            side, 0,
-            baseX, 118 + rnd() * 14,
-            c1x, 42 + rnd() * 12,
-            c2x, -18 + rnd() * 12,
-            topX, -76 - rnd() * 14,
-            3.3 - f * 1.25, 2.0 - f * 0.55,
-            0.38 + rnd() * 0.62
-          );
-        }
-
-        // 2) Keng yoyilgan Yggdrasil gumbaz shoxlari (har tomonda 20 ta)
-        const primaries = [];
-        for (let i = 0; i < 20; i++) {
-          const f = i / 19;
-          const sx = side * (2 + f * 40 + (rnd() - 0.5) * 5);
-          const sy = -48 - (1 - f) * 28 + (rnd() - 0.5) * 10;
-          const spread = 22 + Math.pow(f, 0.80) * 252 + (rnd() - 0.5) * 12;
-          const crownY = -296 + Math.pow(f, 1.55) * 166 + (rnd() - 0.5) * 16;
-          const c1x = side * (16 + spread * (0.24 + rnd() * 0.12));
-          const c1y = sy - 76 - (1 - f) * 52 + (rnd() - 0.5) * 18;
-          const c2x = side * (spread * (0.70 + rnd() * 0.22));
-          const c2y = crownY - 34 + f * 30 + (rnd() - 0.5) * 18;
-
-          const pb = addBranch(
-            side, 1,
-            sx, sy, c1x, c1y, c2x, c2y, side * spread, crownY,
-            2.9 - f * 0.9, 0.72,
-            0.42 + (1 - f) * 0.48
-          );
-          primaries.push(pb);
-
-          // 3) O'rta tarmoqlangan shoxlar
-          for (let k = 0; k < 2; k++) {
-            const st = 0.24 + k * 0.28 + rnd() * 0.14;
-            const origin = evalCubic(pb, st);
-            const ex = clamp(
-              origin.x + side * (22 + rnd() * 52) * (0.52 + f * 0.65),
-              side === -1 ? -286 : 4, side === -1 ? -4 : 286
-            );
-            const ey = clamp(origin.y - (28 + rnd() * 68) * (1 - f * 0.35), -326, -80);
-            const sb = addBranch(
-              side, 2,
-              origin.x, origin.y,
-              origin.x + side * (14 + rnd() * 22), origin.y - (22 + rnd() * 24),
-              ex - side * (8 + rnd() * 16), ey + (12 + rnd() * 20),
-              ex, ey,
-              1.55, 0.40,
-              0.28 + rnd() * 0.58
-            );
-
-            // 4) Uchki nozik novdalar
-            const subCount = rnd() > 0.28 ? 2 : 1;
-            for (let m = 0; m < subCount; m++) {
-              const tt = 0.32 + m * 0.32 + rnd() * 0.16;
-              const o2 = evalCubic(sb, tt);
-              const tx = clamp(
-                o2.x + side * (14 + rnd() * 40) * (m === 0 ? 0.82 : -0.32),
-                side === -1 ? -294 : 4, side === -1 ? -4 : 294
-              );
-              const ty = clamp(o2.y - (18 + rnd() * 44), -332, -88);
-              addBranch(
-                side, 3,
-                o2.x, o2.y,
-                o2.x + (tx - o2.x) * 0.35, o2.y - 16 - rnd() * 16,
-                o2.x + (tx - o2.x) * 0.72, ty + 10 + rnd() * 10,
-                tx, ty,
-                0.78, 0.22,
-                0.15 + rnd() * 0.55
-              );
-            }
-          }
-        }
-
-        // Tashqi chetlardan mayin osilib tushuvchi vaqt tolalari (Loki final qiyofasi)
-        for (let i = 0; i < 18; i++) {
-          const pb = primaries[2 + i];
-          const origin = evalCubic(pb, 0.56 + rnd() * 0.26);
-          const f = i / 17;
-          const droop = f > 0.45 ? 32 + rnd() * 48 : -12 - rnd() * 28;
-          const tx = clamp(origin.x + side * (18 + rnd() * 42), side === -1 ? -296 : 8, side === -1 ? -8 : 296);
-          const ty = clamp(origin.y + droop, -326, -42);
-          addBranch(
-            side, 3,
-            origin.x, origin.y,
-            origin.x + side * 18, origin.y - 22,
-            tx - side * 10, ty - (droop > 0 ? 24 : -10),
-            tx, ty,
-            0.84, 0.20,
-            0.22 + rnd() * 0.52
-          );
-        }
-
-        // 5) Chuqur va keng yoyilgan yorqin ildizlar (har tomonda 24 ta)
-        for (let i = 0; i < 24; i++) {
-          const f = i / 23;
-          const sx = side * (2 + f * 34 + (rnd() - 0.5) * 5);
-          const sy = 96 + f * 18 + (rnd() - 0.5) * 8;
-          const spread = 16 + Math.pow(f, 0.88) * 244 + (rnd() - 0.5) * 18;
-          const endY = 294 - Math.pow(f, 1.50) * 102 + (rnd() - 0.5) * 22;
-          const c1x = side * (14 + spread * 0.28 + (rnd() - 0.5) * 16);
-          const c1y = sy + 64 + (rnd() - 0.5) * 18;
-          const c2x = side * (spread * 0.72 + (rnd() - 0.5) * 20);
-          const c2y = endY - 36 + (rnd() - 0.5) * 22;
-
-          const rb = addBranch(
-            side, 4,
-            sx, sy, c1x, c1y, c2x, c2y, side * spread, endY,
-            2.3 - f * 0.7, 0.34,
-            0.22 + (1 - f) * 0.58
-          );
-
-          if (i % 2 === 0) {
-            const origin = evalCubic(rb, 0.42 + rnd() * 0.24);
-            const ex = clamp(origin.x + side * (18 + rnd() * 48), side === -1 ? -286 : 6, side === -1 ? -6 : 286);
-            const ey = clamp(origin.y + 36 + rnd() * 52, 165, 312);
-            addBranch(
-              side, 3,
-              origin.x, origin.y,
-              origin.x + side * 12, origin.y + 20,
-              ex - side * 12, ey - 16,
-              ex, ey,
-              0.92, 0.24,
-              0.16 + rnd() * 0.44
-            );
-          }
-        }
+      strands.push({
+        pts,
+        w0: width,
+        w1: Math.max(0.24, width * 0.24),
+        ctype,
+        layer,
+        z: layer === 'main' ? 0.24 + rnd() * 0.14 : -0.36 + rnd() * 0.1,
+        river: false
       });
 
-      // Jonli o'sish kometalari (asosiy va o'rta shoxlar)
-      growBranches = allBranches.filter((b) => b.tier !== 3);
-      // Energiya to'lqini yuguradigan asosiy tolalar (60 FPS uchun tanlab olingan)
-      waveBranches = allBranches.filter((b, i) => (b.tier === 0 || b.tier === 1 || b.tier === 4) && i % 2 === 0);
+      if (depth <= 1 && layer === 'main' && length > 42) {
+        textCurves.push({ arc: buildArcTable(pts), scale: depth === 0 ? 0.90 : 0.72, ctype });
+      }
 
-      pulseSparks = Array.from({ length: 92 }, (_, i) => ({
-        b: allBranches[i % allBranches.length],
-        t: rnd(),
-        speed: 0.11 + rnd() * 0.25,
-        gold: i % 3 === 0,
-        size: 1.2 + rnd() * 2.0
-      }));
+      if (depth >= maxD - 1 && isCrown && rnd() > 0.35) {
+        const tip = pts[pts.length - 1];
+        sparklePoints.push({
+          x: tip[0] + (rnd() - 0.5) * 20,
+          y: tip[1] + (rnd() - 0.5) * 18,
+          r: 0.65 + rnd() * 1.45,
+          gold: ctype === 'gold' || rnd() > 0.66,
+          ph: rnd() * TAU
+        });
+      }
+
+      if (depth < maxD) {
+        const nk = rnd() > 0.24 ? 2 : 1;
+        for (let j = 0; j < nk; j++) {
+          const idx = Math.min(pts.length - 1, Math.max(2, Math.floor((0.36 + rnd() * 0.50) * (pts.length - 1))));
+          const [px, py] = pts[idx];
+          const sa = (0.28 + rnd() * 0.40) * (j === 0 ? -1 : 1);
+          const kc = rnd() > 0.74 ? 'gold' : (rnd() > 0.46 ? 'mint' : ctype);
+          growTwig(px, py, ca + sa, length * (0.58 + rnd() * 0.19), width * 0.56, depth + 1, maxD, kc, layer, sOff + j * 19.3 + 4.1);
+        }
+      }
     }
 
-    // ---------------------------------------------------------
-    // 2. KO'P QATLAMLI YORQIN TOLALAR VA 1 600+ IZHORNI KESHGA CHIZISH
-    // ---------------------------------------------------------
-    function strokeTaperedPolyline(targetCtx, b, widthMul, alpha, rgb) {
-      const pts = b.pts;
+    for (let i = 0; i < boughTargets.length; i++) {
+      const [bx, by] = boughTargets[i];
+      const ri = (i % 3 === 0) ? (rootTargets.length - 1 - i) : (i + 7) % rootTargets.length;
+      const [rx, ry] = rootTargets[ri];
+
+      const isBack = (i % 4 === 2);
+      const layer = isBack ? 'back' : 'main';
+      const ct = (i === 3 || i === 6 || i === 10 || i === 15 || i === 21) ? 'gold'
+        : ((i === 2 || i === 7 || i === 11 || i === 17) ? 'mint'
+          : (isBack ? 'deep' : 'emerald'));
+
+      const wxMid = (rx * 0.045 + bx * 0.035) + (rnd() - 0.5) * 30;
+      const wxLow = wxMid * 0.55 + rx * 0.14 + (rnd() - 0.5) * 18;
+      const wxHi  = wxMid * 0.55 + bx * 0.14 + (rnd() - 0.5) * 18;
+
+      const ctrl = [
+        [rx, ry],
+        [rx * 0.68, ry * 0.66 + 46],
+        [wxLow * 1.38 + rx * 0.24, 158],
+        [wxLow, 102],
+        [wxMid, 28],
+        [wxHi, -48],
+        [wxHi * 1.38 + bx * 0.24, -108],
+        [bx * 0.66, by * 0.64 - 22],
+        [bx, by]
+      ];
+      const spine = catmullRom(ctrl, 13);
+      const spineArc = buildArcTable(spine);
+      pulseArcs.push({ arc: spineArc, gold: ct === 'gold' || i % 3 === 0, speed: 0.08 + rnd() * 0.09, offset: rnd(), len: 0.08 + rnd() * 0.09 });
+
+      if (!isBack) {
+        textCurves.push({ arc: spineArc, scale: 1.0, ctype: ct, isSpine: true });
+      }
+
+      const bundleN = isBack ? 4 : 6;
+      for (let k = 0; k < bundleN; k++) {
+        const ph = rnd() * TAU;
+        const fr = 3.0 + rnd() * 2.5;
+        const ampBase = 5.2 + rnd() * 4.6;
+        const subPts = [];
+        for (let s = 0; s < spine.length; s++) {
+          const t = s / (spine.length - 1);
+          const [sx, sy] = spine[s];
+          const nxPt = s < spine.length - 1 ? spine[s + 1] : spine[s];
+          const pvPt = s > 0 ? spine[s - 1] : spine[s];
+          const tx = nxPt[0] - pvPt[0];
+          const ty = nxPt[1] - pvPt[1];
+          const ln = Math.max(0.001, Math.hypot(tx, ty));
+          const nxV = -ty / ln;
+          const nyV = tx / ln;
+
+          const distWaist = Math.abs(t - 0.5) * 2.0;
+          const fray = 0.42 + 1.28 * Math.pow(distWaist, 1.42);
+          const helixOff = Math.sin(t * Math.PI * fr + ph) * ampBase * fray;
+          const fn = fbm2(sx * 0.0078 + i * 1.7 + k * 0.45, sy * 0.0078, 3, CONFIG.SEED);
+          const nScale = 4 + 26 * Math.pow(distWaist, 1.3);
+          subPts.push([sx + nxV * helixOff + fn * nScale, sy + nyV * helixOff + fn * nScale * 0.28]);
+        }
+
+        const isSubGold = ct === 'gold' || (k === 0 && rnd() > 0.64);
+        const subCT = isSubGold ? 'gold' : (k === 1 ? 'mint' : ct);
+        const wMid = (k === 0 && !isBack) ? 2.65 : (1.28 + rnd() * 0.92);
+        const zVal = Math.cos(ph) * 0.46 + (isBack ? -0.45 : 0.26);
+
+        strands.push({ pts: subPts, wMid, ctype: subCT, layer, z: zVal, river: true });
+
+        if (!isBack && k === 2) {
+          textCurves.push({ arc: buildArcTable(subPts), scale: 0.80, ctype: subCT, isSpine: false });
+        }
+      }
+
+      for (const ft of [0.66, 0.76, 0.86]) {
+        const idx = Math.floor(ft * (spine.length - 1));
+        const [ox, oy] = spine[idx];
+        const nxP = spine[Math.min(spine.length - 1, idx + 2)];
+        const ang = Math.atan2(nxP[1] - oy, nxP[0] - ox);
+        for (const sk of [-1, 1]) {
+          if (ft === 0.66 && rnd() > 0.65) continue;
+          const twLen = (52 + rnd() * 68) * (1.22 - (ft - 0.64));
+          growTwig(ox, oy, ang + sk * (0.34 + rnd() * 0.38), twLen, 2.05, 0, 2, rnd() > 0.74 ? 'gold' : ct, layer, i * 17 + ft * 23 + sk * 5);
+        }
+      }
+
+      for (const ft of [0.14, 0.24, 0.34]) {
+        const idx = Math.floor(ft * (spine.length - 1));
+        const [ox, oy] = spine[idx];
+        const pvP = spine[Math.max(0, idx - 2)];
+        const ang = Math.atan2(pvP[1] - oy, pvP[0] - ox);
+        if (rnd() > 0.25) {
+          growTwig(ox, oy, ang + (0.34 + rnd() * 0.36) * (rnd() > 0.5 ? 1 : -1), 46 + rnd() * 62, 1.85, 0, 1, rnd() > 0.78 ? 'gold' : ct, layer, i * 29 + ft * 19);
+        }
+      }
+    }
+
+    strands.sort((a, b) => a.z - b.z);
+
+    for (let i = 0; i < 380; i++) {
+      const ang = rnd() * TAU;
+      let mx, my;
+      if (rnd() > 0.24) {
+        const rx = 38 + rnd() * 300;
+        const ry = 54 + rnd() * 265;
+        mx = Math.cos(ang) * rx * (0.55 + 0.45 * rnd());
+        my = -195 + Math.sin(ang) * ry * 0.64 - Math.abs(mx) * 0.08;
+        if (Math.hypot(mx / 345, (my + 190) / 245) > 1.05) continue;
+      } else {
+        mx = (rnd() - 0.5) * 640;
+        my = 170 + rnd() * 225;
+      }
+      sparklePoints.push({
+        x: mx, y: my,
+        r: 0.55 + rnd() * 1.35,
+        gold: rnd() > 0.64,
+        ph: rnd() * TAU
+      });
+    }
+
+    ambientSpores = [];
+    for (let i = 0; i < 64; i++) {
+      ambientSpores.push({
+        x: (rnd() - 0.5) * 620,
+        y: (rnd() - 0.5) * 760,
+        r: 0.7 + rnd() * 1.6,
+        vy: -5 - rnd() * 12,
+        vx: (rnd() - 0.5) * 5,
+        ph: rnd() * TAU,
+        a: 0.20 + rnd() * 0.55,
+        gold: rnd() > 0.56
+      });
+    }
+
+    crownSparkles = sparklePoints.filter((_, idx) => idx % 3 === 0).slice(0, 120);
+
+    return { strands, textCurves, sparklePoints };
+  }
+
+  /* =========================================================================
+     7. KO'P QATLAMLI FILMIK DARAXT RENDERI
+     ========================================================================= */
+  function drawStrandSet(g, strands, targetLayer, scale, cx, cy) {
+    g.save();
+    g.scale(scale, scale);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    if (targetLayer === 'main') {
+      g.globalCompositeOperation = 'source-over';
+      for (const s of strands) {
+        if (s.layer !== 'main' || !s.river) continue;
+        const pts = s.pts;
+        const n = pts.length;
+        for (let i = 0; i < n - 1; i++) {
+          const t = i / Math.max(1, n - 2);
+          if (t < 0.28 || t > 0.72) continue;
+          const env = Math.sin(t * Math.PI);
+          const w = s.wMid * 2.1 * (0.45 + 0.55 * env);
+          g.strokeStyle = `rgba(1, 13, 9, ${0.24 * env})`;
+          g.lineWidth = w;
+          g.beginPath();
+          g.moveTo(cx + pts[i][0], cy + pts[i][1]);
+          g.lineTo(cx + pts[i + 1][0], cy + pts[i + 1][1]);
+          g.stroke();
+        }
+      }
+    }
+
+    g.globalCompositeOperation = 'lighter';
+    for (const s of strands) {
+      if (s.layer !== targetLayer) continue;
+      const pts = s.pts;
       const n = pts.length;
-      targetCtx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+      const pal = PALETTE[s.ctype].glow;
+      const isBack = targetLayer === 'back';
+
+      for (let i = 0; i < n - 1; i += 2) {
+        const j = Math.min(n - 1, i + 2);
+        const t = i / Math.max(1, n - 2);
+        let env, w, alpha;
+        if (s.river) {
+          env = Math.pow(Math.sin(t * Math.PI), 0.60);
+          const wb = 1.0 + 0.52 * Math.exp(-Math.pow((t - 0.5) / 0.16, 2));
+          w = s.wMid * (0.30 + 0.70 * env) * wb * 2.8;
+          alpha = (isBack ? 0.055 : 0.088) * (0.08 + 0.92 * env);
+        } else {
+          env = Math.pow(1.0 - t, 0.76);
+          w = lerp(s.w0, s.w1, t) * 2.6;
+          alpha = (isBack ? 0.048 : 0.075) * (0.06 + 0.94 * env);
+        }
+        g.strokeStyle = `rgba(${pal[0]},${pal[1]},${pal[2]},${alpha.toFixed(4)})`;
+        g.lineWidth = Math.max(0.6, w);
+        g.beginPath();
+        g.moveTo(cx + pts[i][0], cy + pts[i][1]);
+        for (let k = i + 1; k <= j; k++) g.lineTo(cx + pts[k][0], cy + pts[k][1]);
+        g.stroke();
+      }
+    }
+
+    for (const s of strands) {
+      if (s.layer !== targetLayer) continue;
+      const pts = s.pts;
+      const n = pts.length;
+      const palC = PALETTE[s.ctype].core;
+      const isBack = targetLayer === 'back';
+
       for (let i = 0; i < n - 1; i++) {
-        const f = i / (n - 1);
-        targetCtx.lineWidth = Math.max(0.25, lerp(b.w0, b.w1, f) * widthMul);
-        targetCtx.beginPath();
-        targetCtx.moveTo(pts[i].x, pts[i].y);
-        targetCtx.lineTo(pts[i + 1].x, pts[i + 1].y);
-        targetCtx.stroke();
+        const t = i / Math.max(1, n - 2);
+        let env, w, alpha;
+        if (s.river) {
+          env = Math.pow(Math.sin(t * Math.PI), 0.56);
+          const wb = 1.0 + 0.48 * Math.exp(-Math.pow((t - 0.5) / 0.15, 2));
+          w = Math.max(0.45, s.wMid * (0.28 + 0.72 * env) * wb * 0.58);
+          alpha = (isBack ? 0.18 : 0.46) * (0.06 + 0.94 * env);
+        } else {
+          env = Math.pow(1.0 - t, 0.75);
+          w = Math.max(0.35, lerp(s.w0, s.w1, t) * 0.58);
+          alpha = (isBack ? 0.15 : 0.42) * (0.05 + 0.95 * env);
+        }
+        g.strokeStyle = `rgba(${palC[0]},${palC[1]},${palC[2]},${alpha.toFixed(4)})`;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(cx + pts[i][0], cy + pts[i][1]);
+        g.lineTo(cx + pts[i + 1][0], cy + pts[i + 1][1]);
+        g.stroke();
       }
     }
 
-    function textBranchColor(b, t) {
-      const bright = clamp(0.46 + b.depth * 0.50 + (b.tier === 0 ? 0.16 : 0) - t * 0.10, 0.36, 1);
-      if (b.goldBias > 0.72) return `rgba(255, 232, 148, ${bright})`;
-      if (b.goldBias > 0.54) return `rgba(202, 255, 226, ${bright})`;
-      if (b.tier === 0) return `rgba(176, 255, 218, ${bright})`;
-      if (b.tier === 1) return `rgba(112, 252, 186, ${bright})`;
-      if (b.tier === 4) return `rgba(88, 228, 162, ${bright * 0.94})`;
-      return `rgba(128, 244, 188, ${bright * 0.90})`;
-    }
+    g.restore();
+  }
 
-    function renderTreeHalf(side, targetCtx) {
-      targetCtx.setTransform(1, 0, 0, 1, 0, 0);
-      targetCtx.clearRect(0, 0, BUF_W, BUF_H);
-      targetCtx.setTransform(BUF_SCALE, 0, 0, BUF_SCALE, BUF_W / 2, BUF_H / 2 + OFFSET_Y);
+  function drawCalligraphy(g, textCurves, scale, cx, cy) {
+    g.save();
+    g.scale(scale, scale);
+    g.globalCompositeOperation = 'source-over';
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
 
-      // Volumetric ichki yorug' tuman (gumbaz, tana markazi va ildizlar)
-      const crownGlow = targetCtx.createRadialGradient(side * 86, -135, 16, side * 90, -110, 235);
-      crownGlow.addColorStop(0, "rgba(26, 214, 132, 0.28)");
-      crownGlow.addColorStop(0.48, "rgba(12, 118, 72, 0.11)");
-      crownGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      targetCtx.fillStyle = crownGlow;
-      targetCtx.beginPath();
-      targetCtx.arc(side * 90, -110, 235, 0, Math.PI * 2);
-      targetCtx.fill();
+    let phraseIdx = 0;
+    let totalPlaced = 0;
+    const rng = createRNG(CONFIG.SEED + 909);
 
-      const coreGlow = targetCtx.createRadialGradient(side * 8, 12, 4, side * 14, 12, 118);
-      coreGlow.addColorStop(0, "rgba(252, 214, 108, 0.34)");
-      coreGlow.addColorStop(0.42, "rgba(46, 240, 154, 0.22)");
-      coreGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      targetCtx.fillStyle = coreGlow;
-      targetCtx.beginPath();
-      targetCtx.arc(side * 14, 12, 118, 0, Math.PI * 2);
-      targetCtx.fill();
+    for (let c = 0; c < textCurves.length; c++) {
+      const tc = textCurves[c];
+      const arc = tc.arc;
+      const totalLen = arc.total;
+      if (totalLen < 42) continue;
 
-      const rootGlow = targetCtx.createRadialGradient(side * 72, 185, 10, side * 80, 180, 185);
-      rootGlow.addColorStop(0, "rgba(24, 178, 112, 0.18)");
-      rootGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      targetCtx.fillStyle = rootGlow;
-      targetCtx.beginPath();
-      targetCtx.arc(side * 80, 180, 185, 0, Math.PI * 2);
-      targetCtx.fill();
+      const baseFont = tc.isSpine ? 6.1 : (5.0 * tc.scale);
+      g.font = `400 ${baseFont.toFixed(2)}px 'Inter', -apple-system, 'Segoe UI', sans-serif`;
 
-      const branches = allBranches
-        .filter((b) => b.side === side)
-        .sort((a, b) => a.depth - b.depth);
+      const padStart = tc.isSpine ? totalLen * 0.065 : totalLen * 0.08;
+      const padEnd = tc.isSpine ? totalLen * 0.935 : totalLen * 0.90;
+      let cursor = padStart + rng() * 14;
 
-      // 1-qavat: LOKI ko'p qatlamli neon-oltin yorug' tolalari ('lighter')
-      targetCtx.save();
-      targetCtx.globalCompositeOperation = "lighter";
-      targetCtx.lineCap = "round";
-      targetCtx.lineJoin = "round";
+      while (cursor < padEnd) {
+        const entry = PHRASES[phraseIdx % PHRASES.length];
+        phraseIdx++;
+        const word = entry[1];
+        const w = g.measureText(word).width;
+        const centerDist = cursor + w * 0.5;
+        if (centerDist > padEnd) break;
 
-      branches.forEach((b) => {
-        const isGold = b.goldBias > 0.72;
-        const isMintGold = !isGold && b.goldBias > 0.56;
-        const outerRgb = isGold ? "238, 182, 62" : (isMintGold ? "76, 232, 148" : "22, 218, 124");
-        const midRgb = isGold ? "252, 214, 106" : (isMintGold ? "132, 252, 186" : "46, 248, 158");
-        const coreRgb = isGold ? "255, 246, 206" : "216, 255, 236";
+        const sample = sampleArc(arc, centerDist);
+        const edgeFade = Math.sin(clamp(sample.t, 0, 1) * Math.PI);
+        if (edgeFade < 0.14) { cursor += w + 10; continue; }
 
-        // Keng yumshoq aura (tana va asosiy shoxlar uchun qo'shimcha hajm)
-        if (b.tier <= 1 || b.tier === 4) {
-          strokeTaperedPolyline(targetCtx, b, 6.2, 0.045 + b.depth * 0.032, outerRgb);
-        }
-        // O'rta yorqin halo
-        strokeTaperedPolyline(targetCtx, b, 3.0, 0.095 + b.depth * 0.07, outerRgb);
-        // Neon asosiy tola
-        strokeTaperedPolyline(targetCtx, b, 1.35, 0.24 + b.depth * 0.22, midRgb);
-        // Oq-zumrad / oq-oltin yadro
-        strokeTaperedPolyline(targetCtx, b, 0.44, 0.44 + b.depth * 0.36, coreRgb);
-      });
+        let ang = sample.ang;
+        if (ang > Math.PI * 0.5) ang -= Math.PI;
+        else if (ang < -Math.PI * 0.5) ang += Math.PI;
 
-      // 2-qavat: gumbaz uchlaridagi yorug' barg-uchqunlar (samoviy yashil-oltin gumbaz)
-      const leafRnd = mulberry32(side === -1 ? 4201 : 7309);
-      branches.forEach((b) => {
-        if (b.tier !== 2 && b.tier !== 3) return;
-        const tipCount = b.tier === 3 ? 4 : 3;
-        for (let k = 0; k < tipCount; k++) {
-          const lt = 0.45 + leafRnd() * 0.55;
-          const p = evalCubic(b, lt);
-          const ox = p.x + (leafRnd() - 0.5) * 14;
-          const oy = p.y + (leafRnd() - 0.5) * 14;
-          const lr = b.tier === 3 ? 1.8 + leafRnd() * 4.2 : 2.2 + leafRnd() * 5.0;
-          const goldLeaf = b.goldBias > 0.68 || leafRnd() > 0.72;
-          const g = targetCtx.createRadialGradient(ox, oy, 0, ox, oy, lr * 1.9);
-          if (goldLeaf) {
-            g.addColorStop(0, "rgba(255, 240, 178, 0.58)");
-            g.addColorStop(0.45, "rgba(244, 198, 86, 0.22)");
-            g.addColorStop(1, "rgba(0, 0, 0, 0)");
-          } else {
-            g.addColorStop(0, "rgba(186, 255, 224, 0.48)");
-            g.addColorStop(0.45, "rgba(38, 232, 146, 0.18)");
-            g.addColorStop(1, "rgba(0, 0, 0, 0)");
-          }
-          targetCtx.fillStyle = g;
-          targetCtx.beginPath();
-          targetCtx.arc(ox, oy, lr * 1.9, 0, Math.PI * 2);
-          targetCtx.fill();
-        }
-      });
-      targetCtx.restore();
+        const distCenter = Math.hypot(sample.x, sample.y - 24);
+        const waistCalm = distCenter < 48 ? 0.62 : 1.0;
+        const alpha = clamp((tc.isSpine ? 0.86 : 0.72) * (0.28 + 0.72 * edgeFade) * waistCalm, 0.15, 0.92);
 
-      // 3-qavat: 60 xil tildagi 1 600+ sevgi izhori (nozik qoramtir kontur bilan tiniq)
-      targetCtx.globalCompositeOperation = "source-over";
-      targetCtx.textAlign = "center";
-      targetCtx.textBaseline = "middle";
-      targetCtx.lineJoin = "round";
+        g.save();
+        g.translate(cx + sample.x, cy + sample.y);
+        g.rotate(ang);
 
-      const rnd = mulberry32(side === -1 ? 1117 : 8821);
-      let phraseIdx = Math.floor(rnd() * PHRASES.length);
-      let countLocal = 0;
+        g.lineWidth = 1.6;
+        g.strokeStyle = `rgba(1, 11, 8, ${(alpha * 0.78).toFixed(3)})`;
+        g.strokeText(word, 0, 0);
 
-      branches.forEach((b) => {
-        const fontSize = b.tier === 0 ? 4.35 : (b.tier === 1 ? 4.55 : (b.tier === 2 ? 3.55 : (b.tier === 4 ? 3.95 : 2.95)));
-        const weight = b.tier <= 1 ? "700" : "600";
-        targetCtx.font = `${weight} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif`;
+        const palText = PALETTE[tc.ctype].text;
+        g.globalAlpha = alpha;
+        g.fillStyle = palText;
+        g.fillText(word, 0, 0);
+        g.restore();
 
-        let dist = 4 + rnd() * 6;
-        while (dist < b.len - 6) {
-          const item = PHRASES[phraseIdx % PHRASES.length];
-          phraseIdx += 1 + Math.floor(rnd() * 3);
-          const text = item[0];
-          const w = targetCtx.measureText(text).width;
-          const midDist = dist + w * 0.5;
-          if (midDist + w * 0.36 > b.len) break;
-
-          const t = tAtArcLen(b, midDist);
-          const p = evalCubic(b, t);
-          const tan = evalCubicTan(b, t);
-          let ang = Math.atan2(tan.dy, tan.dx);
-          if (ang > Math.PI / 2) ang -= Math.PI;
-          else if (ang < -Math.PI / 2) ang += Math.PI;
-
-          targetCtx.save();
-          targetCtx.translate(p.x, p.y);
-          targetCtx.rotate(ang);
-          if (b.tier !== 3) {
-            targetCtx.strokeStyle = "rgba(1, 14, 9, 0.80)";
-            targetCtx.lineWidth = 1.05;
-            targetCtx.strokeText(text, 0, 0);
-          }
-          targetCtx.fillStyle = textBranchColor(b, t);
-          targetCtx.fillText(text, 0, 0);
-          targetCtx.restore();
-
-          if (b.tier <= 2 || b.tier === 4) {
-            phraseSpots.push({ x: p.x, y: p.y, side: b.side, text: item[0], lang: item[1] });
-          }
-
-          countLocal++;
-          dist += w + (b.tier === 3 ? 4.0 : 4.8) + rnd() * 3.6;
-        }
-      });
-
-      totalPhrases += countLocal;
-    }
-
-    function buildAllTrees() {
-      phraseSpots = [];
-      totalPhrases = 0;
-      buildTreeGeometry();
-      renderTreeHalf(-1, lctx);
-      renderTreeHalf(1, rctx);
-      treeStats.textContent = `${totalPhrases.toLocaleString("ru-RU")} ta izhor • ${PHRASES.length} xil tilda`;
-    }
-
-    // ---------------------------------------------------------
-    // 3. JONLI EFFEKLAR, O'SISH TO'LQINI VA PORTAL
-    // ---------------------------------------------------------
-    function drawAmbientDust() {
-      for (let i = 0; i < dust.length; i++) {
-        const d = dust[i];
-        const y = ((d.y - totalTime * d.vy) % 1 + 1) % 1;
-        const x = ((d.x + Math.sin(totalTime * 0.45 + d.phase) * 0.025 + totalTime * d.drift) % 1 + 1) % 1;
-        const tw = 0.20 + 0.80 * Math.abs(Math.sin(totalTime * 0.95 + d.phase));
-        const a = tw * Math.sin(y * Math.PI) * (d.gold ? 0.36 : 0.30);
-        if (a < 0.02) continue;
-        ctx.fillStyle = d.gold ? `rgba(255, 222, 128, ${a})` : `rgba(88, 252, 180, ${a})`;
-        ctx.beginPath();
-        ctx.arc(x * W, y * H, d.r, 0, Math.PI * 2);
-        ctx.fill();
+        totalPlaced++;
+        cursor += w + (tc.isSpine ? (9 + rng() * 11) : (12 + rng() * 14));
       }
     }
 
-    function drawIntroNexus() {
-      const cx = W / 2;
-      const cy = H / 2;
-      const pulse = 0.92 + 0.08 * Math.sin(totalTime * 2.1);
+    g.restore();
+    return totalPlaced;
+  }
 
+  function drawSparkles(g, sparkles, scale, cx, cy) {
+    g.save();
+    g.scale(scale, scale);
+    g.globalCompositeOperation = 'lighter';
+    for (const sp of sparkles) {
+      const col = sp.gold ? '255,228,144' : '118,255,202';
+      const gr = g.createRadialGradient(cx + sp.x, cy + sp.y, 0, cx + sp.x, cy + sp.y, sp.r * 3.8);
+      gr.addColorStop(0, `rgba(255,255,244,0.68)`);
+      gr.addColorStop(0.28, `rgba(${col},0.28)`);
+      gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(cx + sp.x, cy + sp.y, sp.r * 3.8, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function applySoftEdgeFade(g, w, h) {
+    g.save();
+    g.globalCompositeOperation = 'destination-in';
+    const rg = g.createRadialGradient(w * 0.5, h * 0.51, Math.min(w, h) * 0.34, w * 0.5, h * 0.51, Math.max(w, h) * 0.51);
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.76, 'rgba(255,255,255,0.96)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  }
+
+  function buildTreeCanvases() {
+    const { strands, textCurves, sparklePoints } = generateTreeData();
+
+    treeBackCanvas.width = Math.round(CONFIG.TW * CONFIG.BACK_SCALE);
+    treeBackCanvas.height = Math.round(CONFIG.TH * CONFIG.BACK_SCALE);
+    const btCtx = treeBackCanvas.getContext('2d');
+    btCtx.clearRect(0, 0, treeBackCanvas.width, treeBackCanvas.height);
+    drawStrandSet(btCtx, strands, 'back', CONFIG.BACK_SCALE, CONFIG.TCX, CONFIG.TCY);
+    applySoftEdgeFade(btCtx, treeBackCanvas.width, treeBackCanvas.height);
+
+    treeMainCanvas.width = Math.round(CONFIG.TW * CONFIG.MAIN_SCALE);
+    treeMainCanvas.height = Math.round(CONFIG.TH * CONFIG.MAIN_SCALE);
+    const mtCtx = treeMainCanvas.getContext('2d');
+    mtCtx.clearRect(0, 0, treeMainCanvas.width, treeMainCanvas.height);
+    drawStrandSet(mtCtx, strands, 'main', CONFIG.MAIN_SCALE, CONFIG.TCX, CONFIG.TCY);
+    renderedPhraseCount = drawCalligraphy(mtCtx, textCurves, CONFIG.MAIN_SCALE, CONFIG.TCX, CONFIG.TCY);
+    drawSparkles(mtCtx, sparklePoints, CONFIG.MAIN_SCALE, CONFIG.TCX, CONFIG.TCY);
+    applySoftEdgeFade(mtCtx, treeMainCanvas.width, treeMainCanvas.height);
+
+    metaLineEl.textContent = `${renderedPhraseCount.toLocaleString('uz-UZ').replace(/,/g, ' ')} ta izhor • ${UNIQUE_LANGS} xil tilda`;
+  }
+
+  /* =========================================================================
+     8. SURATNI YUKLASH VA YUZ / RO'MOL CHIZIQLARINI QUM ZARRALARIGA AYLANTIRISH
+     ========================================================================= */
+  function loadPhoto() {
+    photoImg = new Image();
+    photoImg.decoding = 'async';
+    photoImg.onload = () => {
+      photoLoaded = true;
+      photoDataCache = extractPhotoTargets();
+      if (sandReady) assignPhotoTargetsToSand();
+    };
+    photoImg.onerror = () => {
+      photoFailed = true;
+      photoDataCache = null;
+      if (sandReady) assignPhotoTargetsToSand();
+    };
+    photoImg.src = CONFIG.RASM;
+  }
+
+  function extractPhotoTargets() {
+    try {
+      const S = 220;
+      const tmp = document.createElement('canvas');
+      tmp.width = S; tmp.height = S;
+      const tctx = tmp.getContext('2d');
+
+      const iw = photoImg.naturalWidth;
+      const ih = photoImg.naturalHeight;
+      const side = Math.min(iw, ih);
+      const sx = (iw - side) * 0.5;
+      const sy = (ih - side) * 0.5;
+
+      tctx.save();
+      tctx.translate(S * 0.5, S * 0.5);
+      if (CONFIG.RASM_BURISH) tctx.rotate(CONFIG.RASM_BURISH * Math.PI / 180);
+      tctx.drawImage(photoImg, sx, sy, side, side, -S * 0.5, -S * 0.5, S, S);
+      tctx.restore();
+
+      const data = tctx.getImageData(0, 0, S, S).data;
+      const lum = new Float32Array(S * S);
+      for (let i = 0; i < S * S; i++) {
+        lum[i] = (0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]) / 255;
+      }
+
+      const candidates = [];
+      const half = S * 0.5;
+      for (let y = 2; y < S - 2; y++) {
+        for (let x = 2; x < S - 2; x++) {
+          const nx = (x - half) / half;
+          const ny = (y - half) / half;
+          const rad = Math.hypot(nx, ny);
+          if (rad > 0.985) continue;
+
+          const idx = y * S + x;
+          const gx = -lum[idx - S - 1] + lum[idx - S + 1] - 2 * lum[idx - 1] + 2 * lum[idx + 1] - lum[idx + S - 1] + lum[idx + S + 1];
+          const gy = -lum[idx - S - 1] - 2 * lum[idx - S] - lum[idx - S + 1] + lum[idx + S - 1] + 2 * lum[idx + S] + lum[idx + S + 1];
+          const edge = Math.min(1, Math.hypot(gx, gy) * 1.45);
+          const l = lum[idx];
+          const w = 0.08 + Math.pow(l, 1.15) * 0.78 + edge * 0.95;
+          if (w > 0.16) {
+            candidates.push({ nx, ny, l, edge, w });
+          }
+        }
+      }
+      return candidates;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /* =========================================================================
+     9. QUM ZARRALARI TIZIMI (HAQIQIY DARAXT PIKSELLARIDAN)
+     ========================================================================= */
+  function buildSandParticles() {
+    const isMobile = viewW < 768;
+    const targetN = isMobile ? CONFIG.PARTICLES_MOBILE : CONFIG.PARTICLES_DESKTOP;
+
+    const SW = 260;
+    const SH = Math.round(SW * (CONFIG.TH / CONFIG.TW));
+    const tmp = document.createElement('canvas');
+    tmp.width = SW; tmp.height = SH;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(treeBackCanvas, 0, 0, SW, SH);
+    tctx.drawImage(treeMainCanvas, 0, 0, SW, SH);
+    const data = tctx.getImageData(0, 0, SW, SH).data;
+
+    const pool = [];
+    for (let y = 0; y < SH; y++) {
+      for (let x = 0; x < SW; x++) {
+        const i = (y * SW + x) * 4;
+        const a = data[i + 3];
+        if (a < 28) continue;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const lum = r * 0.3 + g * 0.59 + b * 0.11;
+        if (lum < 22) continue;
+        pool.push({
+          tx: (x / SW - 0.5) * CONFIG.TW,
+          ty: (y / SH - 0.5) * CONFIG.TH,
+          r, g, b, lum
+        });
+      }
+    }
+
+    const rng = createRNG(CONFIG.SEED + 777);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    const chosen = pool.slice(0, Math.min(targetN, pool.length));
+    chosen.sort((a, b) => (a.tx * 0.84 + a.ty * 0.22) - (b.tx * 0.84 + b.ty * 0.22));
+
+    sandCount = chosen.length;
+    sandTX = new Float32Array(sandCount);
+    sandTY = new Float32Array(sandCount);
+    sandTR = new Uint8Array(sandCount);
+    sandTG = new Uint8Array(sandCount);
+    sandTB = new Uint8Array(sandCount);
+    sandPX = new Float32Array(sandCount);
+    sandPY = new Float32Array(sandCount);
+    sandPR = new Uint8Array(sandCount);
+    sandPG = new Uint8Array(sandCount);
+    sandPB = new Uint8Array(sandCount);
+    sandSize = new Float32Array(sandCount);
+    sandDelay1 = new Float32Array(sandCount);
+    sandCloudX = new Float32Array(sandCount);
+    sandCloudY = new Float32Array(sandCount);
+    sandDelay2 = new Float32Array(sandCount);
+    sandSwirlAmp = new Float32Array(sandCount);
+    sandPhase = new Float32Array(sandCount);
+    sandAlphaBase = new Float32Array(sandCount);
+    sandSparkleFreq = new Float32Array(sandCount);
+    sandRevDelay1 = new Float32Array(sandCount);
+    sandRevDelay2 = new Float32Array(sandCount);
+
+    for (let i = 0; i < sandCount; i++) {
+      const p = chosen[i];
+      sandTX[i] = p.tx;
+      sandTY[i] = p.ty;
+      sandTR[i] = clamp(p.r * 1.15, 30, 255);
+      sandTG[i] = clamp(p.g * 1.15, 90, 255);
+      sandTB[i] = clamp(p.b * 1.08, 40, 255);
+
+      const nx = clamp((p.tx + 340) / 680, 0, 1);
+      const ny = p.ty / 400;
+      const waveEdge = fbm2(ny * 3.1 + 1.2, 0.7, 2, CONFIG.SEED + 41) * 0.085;
+      sandDelay1[i] = clamp(nx * 0.34 + waveEdge + rng() * 0.06, 0.0, 0.44);
+
+      const curve = Math.sin(p.ty * 0.0085) * 68 + fbm2(p.ty * 0.006, 3.3, 2, CONFIG.SEED + 88) * 95;
+      sandCloudX[i] = 175 + curve + rng() * 230;
+      sandCloudY[i] = p.ty * 0.56 - 26 + (rng() - 0.5) * 145;
+
+      sandSize[i] = rng() < 0.76 ? (0.72 + rng() * 0.92) : (1.5 + rng() * 0.85);
+      sandSwirlAmp[i] = (rng() < 0.5 ? -1 : 1) * (20 + rng() * 52);
+      sandPhase[i] = rng() * TAU;
+      sandAlphaBase[i] = 0.58 + rng() * 0.42;
+      sandSparkleFreq[i] = 3.0 + rng() * 7.5;
+    }
+
+    sandReady = true;
+    assignPhotoTargetsToSand();
+  }
+
+  function assignPhotoTargetsToSand() {
+    if (!sandReady) return;
+    const rng = createRNG(CONFIG.SEED + 1234);
+    const targets = [];
+
+    if (photoDataCache && photoDataCache.length > 200) {
+      let totalW = 0;
+      const prefix = new Float32Array(photoDataCache.length);
+      for (let i = 0; i < photoDataCache.length; i++) {
+        totalW += photoDataCache[i].w;
+        prefix[i] = totalW;
+      }
+      for (let i = 0; i < sandCount; i++) {
+        const pick = rng() * totalW;
+        let lo = 0, hi = prefix.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (prefix[mid] < pick) lo = mid + 1; else hi = mid;
+        }
+        const c = photoDataCache[lo];
+        targets.push({
+          nx: c.nx + (rng() - 0.5) * 0.012,
+          ny: c.ny + (rng() - 0.5) * 0.012,
+          l: c.l,
+          edge: c.edge
+        });
+      }
+    } else {
+      for (let i = 0; i < sandCount; i++) {
+        const a = rng() * TAU;
+        const rad = Math.sqrt(rng()) * 0.96;
+        const l = 0.45 + 0.45 * (1 - rad * 0.55);
+        targets.push({ nx: Math.cos(a) * rad, ny: Math.sin(a) * rad, l, edge: 0.25 });
+      }
+    }
+
+    targets.sort((a, b) => (a.nx * 0.84 + a.ny * 0.22) - (b.nx * 0.84 + b.ny * 0.22));
+
+    for (let i = 0; i < sandCount; i++) {
+      const tg = targets[i];
+      sandPX[i] = tg.nx;
+      sandPY[i] = tg.ny;
+
+      const bright = clamp(tg.l * 0.95 + tg.edge * 0.32, 0.12, 1.0);
+      const isWarm = tg.edge > 0.35;
+      sandPR[i] = clamp((isWarm ? 255 : 226) * bright, 35, 255);
+      sandPG[i] = clamp((isWarm ? 236 : 246) * bright, 55, 255);
+      sandPB[i] = clamp((isWarm ? 196 : 230) * bright, 45, 255);
+
+      const pNorm = clamp((tg.nx + 1) * 0.5, 0, 1);
+      sandDelay2[i] = clamp(0.41 + (1.0 - pNorm) * 0.20 + rng() * 0.10, 0.38, 0.72);
+
+      sandRevDelay1[i] = clamp(pNorm * 0.28 + rng() * 0.08, 0.0, 0.38);
+      const tNorm = clamp((sandTX[i] + 340) / 680, 0, 1);
+      sandRevDelay2[i] = clamp(0.36 + tNorm * 0.26 + rng() * 0.09, 0.32, 0.72);
+    }
+  }
+
+  /* =========================================================================
+     10. O'LCHAM VA JOYLASHUV HISOBLAGICHLARI
+     ========================================================================= */
+  function getTreeLayout() {
+    const padTop = 18;
+    const padBot = 92;
+    const availW = viewW * 0.98;
+    const availH = Math.max(240, viewH - padTop - padBot);
+    const scale = Math.min(availW / CONFIG.TW, availH / CONFIG.TH) * 1.04;
+    const drawW = CONFIG.TW * scale;
+    const drawH = CONFIG.TH * scale;
+    const cx = viewW * 0.5;
+    const cy = padTop + availH * 0.5;
+    return { scale, drawW, drawH, cx, cy };
+  }
+
+  function getPortraitLayout() {
+    const r = Math.min(viewW * 0.315, viewH * 0.195, 162);
+    return { cx: viewW * 0.5, cy: viewH * 0.455, r };
+  }
+
+  /* =========================================================================
+     11. TO'LQINSIMON YUMSHOQ QUM EMIRILISHI MASKI
+     ========================================================================= */
+  function drawMaskedTree(layerCanvas, layout, erosionFrontNorm, revealMode, timeOffset) {
+    const mw = Math.min(540, Math.max(260, Math.round(layout.drawW)));
+    const mh = Math.round(mw * (CONFIG.TH / CONFIG.TW));
+    if (maskCanvas.width !== mw || maskCanvas.height !== mh) {
+      maskCanvas.width = mw; maskCanvas.height = mh;
+    }
+
+    maskCtx.globalCompositeOperation = 'source-over';
+    maskCtx.clearRect(0, 0, mw, mh);
+    maskCtx.drawImage(layerCanvas, 0, 0, mw, mh);
+
+    maskCtx.globalCompositeOperation = 'destination-in';
+    const strips = 18;
+    const stripH = mh / strips;
+    const feather = mw * 0.19;
+
+    for (let i = 0; i < strips; i++) {
+      const yMid = (i + 0.5) * stripH;
+      const ny = yMid / mh;
+      const wave = (fbm2(ny * 4.2 + 0.8, timeOffset * 0.4, 2, CONFIG.SEED + 41) * 0.5 +
+        Math.sin(ny * 9.5 + timeOffset * 1.1) * 0.18) * mw * 0.11;
+      const xEdge = lerp(-feather * 0.9, mw + feather * 0.9, erosionFrontNorm) + wave;
+
+      const grad = maskCtx.createLinearGradient(xEdge - feather, 0, xEdge + feather, 0);
+      if (!revealMode) {
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(1, 'rgba(255,255,255,1)');
+      } else {
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+      }
+      maskCtx.fillStyle = grad;
+      maskCtx.fillRect(0, i * stripH - 1, mw, stripH + 2);
+    }
+
+    ctx.drawImage(maskCanvas, layout.cx - layout.drawW * 0.5, layout.cy - layout.drawH * 0.5, layout.drawW, layout.drawH);
+  }
+
+  /* =========================================================================
+     12. MINIMAL, TOZA PORTRET VA NAZOKATLI HALQA
+     ========================================================================= */
+  function drawPortrait(pLayout, alpha, erosionProg, isReassembling) {
+    if (alpha <= 0.005) return;
+    const { cx, cy, r } = pLayout;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const glow = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.68);
+    glow.addColorStop(0, 'rgba(38, 214, 148, 0.24)');
+    glow.addColorStop(0.45, 'rgba(18, 128, 92, 0.11)');
+    glow.addColorStop(0.75, 'rgba(222, 174, 68, 0.04)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.68, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.clip();
+
+    if (photoLoaded && !photoFailed) {
+      const iw = photoImg.naturalWidth;
+      const ih = photoImg.naturalHeight;
+      const side = Math.min(iw, ih);
+      const sx = (iw - side) * 0.5;
+      const sy = (ih - side) * 0.5;
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, 185 * pulse);
-      g.addColorStop(0, "rgba(252, 214, 114, 0.16)");
-      g.addColorStop(0.35, "rgba(38, 228, 146, 0.14)");
-      g.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 185 * pulse, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sekin aylanuvchi vaqt tolalari urug' atrofida
       ctx.translate(cx, cy);
-      ctx.lineWidth = 1.1;
-      for (let i = 0; i < introArcs.length; i++) {
-        const a = introArcs[i];
-        const ang = a.angle + totalTime * 0.08 * (i % 2 === 0 ? 1 : -1);
-        const len = 108 + 26 * Math.sin(totalTime * 0.9 + i);
-        const x1 = Math.cos(ang) * 76;
-        const y1 = Math.sin(ang) * 76;
-        const x2 = Math.cos(ang + a.curve * 0.45) * (76 + len);
-        const y2 = Math.sin(ang + a.curve * 0.45) * (76 + len);
-        const cpx = Math.cos(ang + a.curve * 0.25) * (76 + len * 0.52);
-        const cpy = Math.sin(ang + a.curve * 0.25) * (76 + len * 0.52);
+      if (CONFIG.RASM_BURISH) ctx.rotate(CONFIG.RASM_BURISH * Math.PI / 180);
+      ctx.drawImage(photoImg, sx, sy, side, side, -r, -r, r * 2, r * 2);
+      ctx.restore();
+    } else {
+      const bg = ctx.createRadialGradient(cx, cy - r * 0.25, 0, cx, cy, r);
+      bg.addColorStop(0, '#123a2c');
+      bg.addColorStop(1, '#040e0b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillStyle = 'rgba(235, 250, 240, 0.9)';
+      ctx.font = `500 ${Math.round(r * 0.72)}px 'Cormorant Garamond', Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(CONFIG.ISM.charAt(0).toUpperCase(), cx, cy + r * 0.04);
+    }
 
-        ctx.strokeStyle = a.gold ? "rgba(252, 214, 114, 0.16)" : "rgba(86, 248, 178, 0.15)";
+    if (isReassembling && erosionProg > 0) {
+      const edgeX = lerp(cx - r * 1.15, cx + r * 1.35, erosionProg);
+      const eg = ctx.createLinearGradient(edgeX - r * 0.45, 0, edgeX + r * 0.2, 0);
+      eg.addColorStop(0, 'rgba(1,4,3,1)');
+      eg.addColorStop(1, 'rgba(1,4,3,0)');
+      ctx.fillStyle = eg;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+
+    const iv = ctx.createRadialGradient(cx, cy, r * 0.70, cx, cy, r);
+    iv.addColorStop(0, 'rgba(0,0,0,0)');
+    iv.addColorStop(1, 'rgba(1,12,8,0.42)');
+    ctx.fillStyle = iv;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = alpha * (isReassembling ? Math.max(0, 1 - erosionProg * 1.4) : 1);
+    const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    ringGrad.addColorStop(0, 'rgba(82, 246, 174, 0.72)');
+    ringGrad.addColorStop(0.5, 'rgba(244, 212, 128, 0.58)');
+    ringGrad.addColorStop(1, 'rgba(32, 204, 138, 0.65)');
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 1.5, 0, TAU);
+    ctx.stroke();
+
+    const pulse = 0.5 + 0.5 * Math.sin(globalTime * 1.5);
+    ctx.strokeStyle = `rgba(116, 250, 198, ${(0.14 + 0.14 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 8 + pulse * 3, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     13. JONLI ANIMATSIYA: ENERGIYA IMPULSLARI, YULDUZLAR, SPORALAR
+     ========================================================================= */
+  function drawBackgroundStars(t) {
+    ctx.save();
+    for (const st of bgStars) {
+      const tw = 0.52 + 0.48 * Math.sin(t * st.spd + st.ph);
+      ctx.fillStyle = `rgba(${st.col},${(st.a * tw).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(st.x * viewW, st.y * viewH, st.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawTimelinePulses(layout, t, overallAlpha) {
+    if (overallAlpha <= 0.02) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const { scale, cx, cy } = layout;
+    const ox = CONFIG.TCX - CONFIG.TW * 0.5;
+    const oy = CONFIG.TCY - CONFIG.TH * 0.5;
+
+    for (let i = 0; i < pulseArcs.length; i++) {
+      const pa = pulseArcs[i];
+      const head = ((t * pa.speed + pa.offset) % 1.28) - 0.14;
+      if (head < -0.05 || head > 1.08) continue;
+
+      const d0 = Math.max(0, (head - pa.len) * pa.arc.total);
+      const d1 = Math.min(pa.arc.total, head * pa.arc.total);
+      if (d1 - d0 < 4) continue;
+
+      const steps = 6;
+      const col = pa.gold ? '255,228,142' : '96,252,188';
+      for (let s = 0; s < steps; s++) {
+        const u0 = s / steps;
+        const u1 = (s + 1) / steps;
+        const p0 = sampleArc(pa.arc, lerp(d0, d1, u0));
+        const p1 = sampleArc(pa.arc, lerp(d0, d1, u1));
+        const a = Math.sin(clamp(head, 0, 1) * Math.PI) * u1 * 0.42 * overallAlpha;
+        if (a <= 0.005) continue;
+        ctx.strokeStyle = `rgba(${col},${a.toFixed(3)})`;
+        ctx.lineWidth = (0.9 + u1 * 1.9) * scale;
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+        ctx.moveTo(cx + (p0.x + ox) * scale, cy + (p0.y + oy) * scale);
+        ctx.lineTo(cx + (p1.x + ox) * scale, cy + (p1.y + oy) * scale);
         ctx.stroke();
       }
-      ctx.restore();
     }
+    ctx.restore();
+  }
 
-    function drawTreeHalfTransform(imgCanvas, side, extraSpread, swayAngle, alpha) {
-      ctx.save();
-      ctx.translate(side * extraSpread, PIVOT_Y);
-      ctx.rotate(swayAngle);
-      ctx.translate(0, -PIVOT_Y);
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(imgCanvas, -BASE_W / 2, -BASE_H / 2 - OFFSET_Y, BASE_W, BASE_H);
-      ctx.restore();
-    }
-
-    function drawGrowingComets(normT) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
-
-      for (let i = 0; i < growBranches.length; i++) {
-        const b = growBranches[i];
-        const lt = clamp((normT - b.growDelay) / b.growDur, 0, 1);
-        if (lt <= 0) continue;
-
-        const e = easeOutCubic(lt);
-        const pts = b.pts;
-        const maxIdx = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));
-        if (maxIdx < 1) continue;
-
-        // Kichik yonayotgan bosh qismi va yo'l izi
-        const trailStart = Math.max(0, maxIdx - 7);
-        const fade = lt < 1 ? 0.92 : Math.max(0, 1 - (normT - (b.growDelay + b.growDur)) * 4.5);
-        if (fade <= 0.02) continue;
-
-        const isGold = b.goldBias > 0.66;
-        const rgb = isGold ? "255, 224, 128" : "104, 255, 192";
-
-        ctx.strokeStyle = `rgba(${rgb}, ${0.58 * fade})`;
-        ctx.lineWidth = b.tier <= 1 ? 2.4 : 1.5;
-        ctx.beginPath();
-        ctx.moveTo(pts[trailStart].x, pts[trailStart].y);
-        for (let k = trailStart + 1; k <= maxIdx; k++) {
-          ctx.lineTo(pts[k].x, pts[k].y);
-        }
-        ctx.stroke();
-
-        // Yorqin kometa uchi
-        if (lt < 0.995) {
-          const tip = pts[maxIdx];
-          ctx.fillStyle = `rgba(${isGold ? "255, 246, 206" : "220, 255, 240"}, ${0.98 * fade})`;
-          ctx.beginPath();
-          ctx.arc(tip.x, tip.y, b.tier <= 1 ? 2.7 : 1.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-    }
-
-    // Ildizlardan gumbaz uchlarigacha yuguruvchi OLTIN-ZUMRAD ENERGIYA TO'LQINI
-    function drawEnergyWave(wavePos, waveIntensity, extraSpread, swayL, swayR) {
-      if (waveIntensity <= 0.02) return;
-      const band = 72;
-
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
-
-      for (let i = 0; i < waveBranches.length; i++) {
-        const b = waveBranches[i];
-        if (b.maxY < wavePos - band || b.minY > wavePos + band) continue;
-
-        const side = b.side;
-        const pts = b.pts;
-        ctx.save();
-        ctx.translate(side * extraSpread, PIVOT_Y);
-        ctx.rotate(side === -1 ? swayL : swayR);
-        ctx.translate(0, -PIVOT_Y);
-
-        for (let k = 0; k < pts.length - 1; k++) {
-          const p0 = pts[k], p1 = pts[k + 1];
-          const midY = (p0.y + p1.y) * 0.5;
-          const dist = Math.abs(midY - wavePos);
-          if (dist > band) continue;
-          const kA = Math.cos((dist / band) * Math.PI * 0.5);
-          const a = kA * kA * waveIntensity * (b.tier === 0 ? 0.62 : 0.44);
-          if (a < 0.03) continue;
-          const isGold = b.goldBias > 0.48;
-          ctx.strokeStyle = isGold ? `rgba(255, 232, 146, ${a})` : `rgba(146, 255, 212, ${a})`;
-          ctx.lineWidth = b.tier === 0 ? 2.8 : 2.1;
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-
-    function drawLivePulses(alpha, extraSpread, swayL, swayR) {
-      if (alpha <= 0.02) return;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < pulseSparks.length; i++) {
-        const sp = pulseSparks[i];
-        const b = sp.b;
-        const side = b.side;
-        const p = evalCubic(b, sp.t);
-        const edgeFade = Math.sin(sp.t * Math.PI);
-        const a = alpha * edgeFade * 0.85;
-        if (a < 0.04) continue;
-
-        ctx.save();
-        ctx.translate(side * extraSpread, PIVOT_Y);
-        ctx.rotate(side === -1 ? swayL : swayR);
-        ctx.translate(0, -PIVOT_Y);
-        ctx.fillStyle = sp.gold ? `rgba(255, 228, 136, ${a})` : `rgba(128, 255, 204, ${a})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, sp.size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-
-    function drawNexusCoreGlow(intensity) {
-      if (intensity <= 0.02) return;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createRadialGradient(0, PORTAL_CY, 4, 0, PORTAL_CY, 128);
-      g.addColorStop(0, `rgba(255, 232, 152, ${0.26 * intensity})`);
-      g.addColorStop(0.38, `rgba(52, 246, 162, ${0.18 * intensity})`);
-      g.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = g;
+  function drawAmbientSpores(layout, dt, t, overallAlpha) {
+    if (overallAlpha <= 0.02) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const sp of ambientSpores) {
+      sp.y += sp.vy * dt;
+      sp.x += (sp.vx + Math.sin(t * 0.8 + sp.ph) * 4.5) * dt;
+      if (sp.y < -420) { sp.y = 390; sp.x = (Math.random() - 0.5) * 600; }
+      const sx = layout.cx + sp.x * layout.scale;
+      const sy = layout.cy + sp.y * layout.scale;
+      const tw = 0.45 + 0.55 * Math.sin(t * 2.1 + sp.ph);
+      const col = sp.gold ? '255,228,144' : '116,255,204';
+      const a = sp.a * tw * overallAlpha;
+      ctx.fillStyle = `rgba(${col},${a.toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(0, PORTAL_CY, 128, 0, Math.PI * 2);
+      ctx.arc(sx, sy, sp.r * (0.75 + 0.35 * tw), 0, TAU);
       ctx.fill();
-      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawCrownTwinkle(layout, t, overallAlpha) {
+    if (overallAlpha <= 0.02) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ox = CONFIG.TCX - CONFIG.TW * 0.5;
+    const oy = CONFIG.TCY - CONFIG.TH * 0.5;
+    for (const sp of crownSparkles) {
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.2 + sp.ph), 2.5);
+      if (tw < 0.25) continue;
+      const sx = layout.cx + (sp.x + ox) * layout.scale;
+      const sy = layout.cy + (sp.y + oy) * layout.scale;
+      const col = sp.gold ? '255,232,158' : '148,255,214';
+      ctx.fillStyle = `rgba(${col},${(tw * 0.55 * overallAlpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sp.r * 1.4, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     14. ASOSIY RENDER SIKLI (60 FPS)
+     ========================================================================= */
+  function applyCamera() {
+    cam.zoom += (cam.tzoom - cam.zoom) * 0.14;
+    cam.x += (cam.tx - cam.x) * 0.14;
+    cam.y += (cam.ty - cam.y) * 0.14;
+
+    const maxPanX = viewW * 0.48 * Math.max(0, cam.zoom - 1);
+    const maxPanY = viewH * 0.48 * Math.max(0, cam.zoom - 1);
+    cam.tx = clamp(cam.tx, -maxPanX, maxPanX);
+    cam.ty = clamp(cam.ty, -maxPanY, maxPanY);
+  }
+
+  function renderSandDissolve(progress, layout, pLayout, reverse) {
+    if (!reverse) {
+      const erosion = clamp(progress / 0.56, 0, 1);
+      if (erosion < 0.995) {
+        drawMaskedTree(treeBackCanvas, layout, erosion, false, globalTime);
+        drawMaskedTree(treeMainCanvas, layout, erosion, false, globalTime);
+      }
+      const photoAlpha = smoothstep(0.68, 0.96, progress);
+      drawPortrait(pLayout, photoAlpha, 0, false);
+    } else {
+      const photoErode = clamp(progress / 0.42, 0, 1);
+      const photoAlpha = 1.0 - smoothstep(0.28, 0.46, progress);
+      drawPortrait(pLayout, photoAlpha, photoErode, true);
+
+      const treeReveal = smoothstep(0.42, 0.94, progress);
+      if (treeReveal > 0.01) {
+        drawMaskedTree(treeBackCanvas, layout, treeReveal, true, globalTime);
+        drawMaskedTree(treeMainCanvas, layout, treeReveal, true, globalTime);
+      }
     }
 
-    function drawPortalAndPhoto(alpha) {
-      if (alpha <= 0.01) return;
-      const cx = 0;
-      const cy = PORTAL_CY;
-      const r = PORTAL_R * (0.80 + 0.20 * easeOutCubic(alpha));
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    const tcx = layout.cx, tcy = layout.cy, ts = layout.scale;
+    const pcx = pLayout.cx, pcy = pLayout.cy, pr = pLayout.r;
+    const fadeOutTail = !reverse ? (1.0 - smoothstep(0.76, 1.0, progress)) : (1.0 - smoothstep(0.80, 1.0, progress));
+
+    for (let i = 0; i < sandCount; i++) {
+      const treeX = tcx + sandTX[i] * ts;
+      const treeY = tcy + sandTY[i] * ts;
+      const portX = pcx + sandPX[i] * pr;
+      const portY = pcy + sandPY[i] * pr;
+      const clX = tcx + sandCloudX[i] * ts;
+      const clY = tcy + sandCloudY[i] * ts;
+
+      let x, y, r, g, b, alpha;
+      const flicker = 0.72 + 0.28 * Math.sin(globalTime * sandSparkleFreq[i] + sandPhase[i]);
+
+      if (!reverse) {
+        const d1 = sandDelay1[i];
+        const d2 = sandDelay2[i];
+        if (progress < d1) continue;
+
+        const p1 = clamp((progress - d1) / 0.28, 0, 1);
+        const e1 = 1 - Math.pow(1 - p1, 2.25);
+        const p2 = clamp((progress - d2) / 0.29, 0, 1);
+        const e2 = p2 * p2 * (3 - 2 * p2);
+
+        if (p2 <= 0) {
+          const lift = Math.sin(p1 * Math.PI) * 28;
+          const gust = Math.sin(p1 * Math.PI * 1.5 + sandPhase[i]) * sandSwirlAmp[i] * 0.35;
+          x = lerp(treeX, clX, e1);
+          y = lerp(treeY, clY, e1) - lift + gust;
+          r = lerp(sandTR[i], 236, e1 * 0.45);
+          g = lerp(sandTG[i], 226, e1 * 0.25);
+          b = lerp(sandTB[i], 158, e1 * 0.45);
+          alpha = sandAlphaBase[i] * Math.min(1, p1 * 3.8) * flicker;
+        } else {
+          const bx = lerp(treeX, clX, e1);
+          const by = lerp(treeY, clY, e1) - Math.sin(p1 * Math.PI) * 28;
+          const arc = Math.sin(p2 * Math.PI) * sandSwirlAmp[i];
+          x = lerp(bx, portX, e2);
+          y = lerp(by, portY, e2) + arc;
+          r = lerp(sandTR[i] * 0.5 + 118, sandPR[i], e2);
+          g = lerp(sandTG[i] * 0.5 + 113, sandPG[i], e2);
+          b = lerp(sandTB[i] * 0.5 + 79,  sandPB[i], e2);
+          alpha = sandAlphaBase[i] * flicker * (p2 > 0.92 ? fadeOutTail : 1.0);
+        }
+      } else {
+        const d1 = sandRevDelay1[i];
+        const d2 = sandRevDelay2[i];
+        if (progress < d1) continue;
+
+        const p1 = clamp((progress - d1) / 0.26, 0, 1);
+        const e1 = 1 - Math.pow(1 - p1, 2.2);
+        const p2 = clamp((progress - d2) / 0.29, 0, 1);
+        const e2 = p2 * p2 * (3 - 2 * p2);
+
+        if (p2 <= 0) {
+          x = lerp(portX, clX, e1);
+          y = lerp(portY, clY, e1) - Math.sin(p1 * Math.PI) * 26;
+          r = lerp(sandPR[i], 130, e1 * 0.5);
+          g = lerp(sandPG[i], 238, e1 * 0.5);
+          b = lerp(sandPB[i], 168, e1 * 0.5);
+          alpha = sandAlphaBase[i] * Math.min(1, p1 * 3.5) * flicker;
+        } else {
+          const bx = lerp(portX, clX, e1);
+          const by = lerp(portY, clY, e1) - Math.sin(p1 * Math.PI) * 26;
+          const arc = Math.sin(p2 * Math.PI) * (-sandSwirlAmp[i] * 0.85);
+          x = lerp(bx, treeX, e2);
+          y = lerp(by, treeY, e2) + arc;
+          r = lerp(130, sandTR[i], e2);
+          g = lerp(238, sandTG[i], e2);
+          b = lerp(168, sandTB[i], e2);
+          alpha = sandAlphaBase[i] * flicker * (p2 > 0.86 ? fadeOutTail : 1.0);
+        }
+      }
+
+      if (alpha <= 0.02) continue;
+      const sz = sandSize[i];
+      ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${alpha.toFixed(3)})`;
+      ctx.fillRect(x - sz * 0.5, y - sz * 0.5, sz, sz);
+    }
+
+    ctx.restore();
+  }
+
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTS) / 1000);
+    lastTS = ts;
+    globalTime += dt;
+    modeTime += dt;
+
+    applyCamera();
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.drawImage(bgCanvas, 0, 0, viewW, viewH);
+    drawBackgroundStars(globalTime);
+
+    const layout = getTreeLayout();
+    const pLayout = getPortraitLayout();
+
+    if (mode === 'growing') {
+      const p = clamp(modeTime / CONFIG.GROW_DUR, 0, 1);
+      const e = easeOutQuart(p);
 
       ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.translate(layout.cx, layout.cy);
+      ctx.scale(lerp(0.92, 1.0, e), lerp(0.92, 1.0, e));
+      ctx.translate(-layout.cx, -layout.cy);
 
-      // Markaziy chuqur qora-zumrad himoya foni (portret tiniqligi uchun)
-      const backAura = ctx.createRadialGradient(cx, cy, r * 0.65, cx, cy, r * 1.44);
-      backAura.addColorStop(0, "rgba(2, 14, 10, 0.96)");
-      backAura.addColorStop(0.68, "rgba(24, 168, 108, 0.28)");
-      backAura.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = backAura;
+      const revealTop = lerp(layout.cy + layout.drawH * 0.06, layout.cy - layout.drawH * 0.56, e);
+      const revealBot = lerp(layout.cy + layout.drawH * 0.14, layout.cy + layout.drawH * 0.56, e);
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.44, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Haqiqiy tiniq rasm
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.rect(0, revealTop, viewW, Math.max(2, revealBot - revealTop));
       ctx.clip();
 
-      if (photoLoaded && photoImg) {
-        ctx.translate(cx, cy);
-        ctx.rotate((CONFIG.RASM_BURISH * Math.PI) / 180);
-        const iw = photoImg.width, ih = photoImg.height;
-        const sc = Math.max((r * 2) / iw, (r * 2) / ih);
-        ctx.drawImage(photoImg, -(iw * sc) / 2, -(ih * sc) / 2, iw * sc, ih * sc);
-        const vig = ctx.createRadialGradient(0, 0, r * 0.66, 0, 0, r);
-        vig.addColorStop(0, "rgba(0,0,0,0)");
-        vig.addColorStop(1, "rgba(2, 16, 11, 0.36)");
-        ctx.fillStyle = vig;
-        ctx.fillRect(-r, -r, r * 2, r * 2);
-      } else {
-        const pg = ctx.createRadialGradient(cx, cy - 16, 8, cx, cy, r);
-        pg.addColorStop(0, "#104a33");
-        pg.addColorStop(1, "#03140d");
-        ctx.fillStyle = pg;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-        ctx.fillStyle = "rgba(226, 255, 240, 0.85)";
-        ctx.font = '500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(photoFailed ? `"${CONFIG.RASM}" topilmadi` : "Rasm yuklanmoqda...", cx, cy);
-      }
+      ctx.globalAlpha = easeOutCubic(clamp(p * 1.4, 0, 1));
+      ctx.drawImage(treeBackCanvas, layout.cx - layout.drawW * 0.5, layout.cy - layout.drawH * 0.5, layout.drawW, layout.drawH);
+      ctx.drawImage(treeMainCanvas, layout.cx - layout.drawW * 0.5, layout.cy - layout.drawH * 0.5, layout.drawW, layout.drawH);
       ctx.restore();
 
-      // Zumrad-oltin porlovchi halqa
-      ctx.lineWidth = 2.4;
-      const rimGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-      rimGrad.addColorStop(0, "rgba(128, 255, 200, 0.95)");
-      rimGrad.addColorStop(0.5, "rgba(252, 220, 126, 0.98)");
-      rimGrad.addColorStop(1, "rgba(42, 232, 152, 0.90)");
-      ctx.strokeStyle = rimGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r + 1.5, 0, Math.PI * 2);
-      ctx.stroke();
+      drawTimelinePulses(layout, globalTime, e);
+      drawAmbientSpores(layout, dt, globalTime, e * 0.85);
 
-      // Tashqi aylanuvchi nozik yoylar
+      if (p >= 1) {
+        mode = 'tree';
+        modeTime = 0;
+        if (!hintShown) {
+          hintShown = true;
+          hintEl.classList.add('show');
+          setTimeout(() => hintEl.classList.remove('show'), 3600);
+        }
+      }
+    } else if (mode === 'tree') {
+      const swayBackX = Math.sin(globalTime * 0.42) * 3.5;
+      const swayBackY = Math.cos(globalTime * 0.36) * 2.2;
+      const swayMainX = Math.sin(globalTime * 0.42 + 0.9) * 1.8;
+      const swayMainY = Math.cos(globalTime * 0.36 + 0.6) * 1.2;
+      const breathe = 1.0 + Math.sin(globalTime * 0.62) * 0.008;
+
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(totalTime * 0.22);
-      ctx.strokeStyle = "rgba(252, 218, 122, 0.56)";
-      ctx.lineWidth = 1.1;
-      for (let i = 0; i < 4; i++) {
-        const a0 = i * (Math.PI / 2) + 0.16;
-        ctx.beginPath();
-        ctx.arc(0, 0, r + 9, a0, a0 + 0.86);
-        ctx.stroke();
-      }
-      ctx.rotate(-totalTime * 0.36);
-      ctx.strokeStyle = "rgba(104, 255, 192, 0.48)";
-      for (let i = 0; i < 3; i++) {
-        const a0 = i * ((Math.PI * 2) / 3);
-        ctx.beginPath();
-        ctx.arc(0, 0, r + 15, a0, a0 + 1.12);
-        ctx.stroke();
-      }
+      ctx.translate(viewW * 0.5 + cam.x, viewH * 0.5 + cam.y);
+      ctx.scale(cam.zoom * breathe, cam.zoom * breathe);
+      ctx.translate(-viewW * 0.5, -viewH * 0.5);
+
+      ctx.drawImage(treeBackCanvas, layout.cx - layout.drawW * 0.5 + swayBackX, layout.cy - layout.drawH * 0.5 + swayBackY, layout.drawW, layout.drawH);
+      ctx.drawImage(treeMainCanvas, layout.cx - layout.drawW * 0.5 + swayMainX, layout.cy - layout.drawH * 0.5 + swayMainY, layout.drawW, layout.drawH);
+
+      drawTimelinePulses({ ...layout, cx: layout.cx + swayMainX, cy: layout.cy + swayMainY }, globalTime, 0.95);
+      drawCrownTwinkle({ ...layout, cx: layout.cx + swayMainX, cy: layout.cy + swayMainY }, globalTime, 0.88);
+      drawAmbientSpores(layout, dt, globalTime, 0.9);
       ctx.restore();
+    } else if (mode === 'dissolving') {
+      const p = clamp(modeTime / CONFIG.DISSOLVE_DUR, 0, 1);
+      renderSandDissolve(p, layout, pLayout, false);
+      drawAmbientSpores(layout, dt, globalTime, 0.35 * (1 - p));
 
-      // Halqa atrofida aylanadigan uchqunlar
+      if (p >= 0.72) nameBlockEl.classList.add('visible');
+      if (p >= 1) {
+        mode = 'photo';
+        modeTime = 0;
+      }
+    } else if (mode === 'photo') {
+      drawPortrait(pLayout, 1.0, 0, false);
+
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < rimOrbs.length; i++) {
-        const o = rimOrbs[i];
-        const a = o.angle + totalTime * o.speed;
-        const ox = cx + Math.cos(a) * (r + 11 + o.radiusOff * 0.65);
-        const oy = cy + Math.sin(a) * (r + 11 + o.radiusOff * 0.65);
-        ctx.fillStyle = o.gold ? "rgba(255, 228, 136, 0.90)" : "rgba(116, 255, 198, 0.85)";
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) {
+        const ang = i * 0.72 + globalTime * (0.09 + (i % 4) * 0.03);
+        const rad = pLayout.r + 16 + (i % 5) * 14 + Math.sin(globalTime * 0.9 + i) * 5;
+        const sx = pLayout.cx + Math.cos(ang) * rad;
+        const sy = pLayout.cy + Math.sin(ang) * rad;
+        const tw = 0.25 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(globalTime * 1.8 + i * 2.1), 2);
+        const col = i % 3 === 0 ? '255,228,146' : '118,255,204';
+        ctx.fillStyle = `rgba(${col},${(tw * 0.65).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(ox, oy, o.size, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 0.9 + (i % 2) * 0.6, 0, TAU);
         ctx.fill();
       }
       ctx.restore();
-
-      ctx.restore();
+    } else if (mode === 'reassembling') {
+      const p = clamp(modeTime / CONFIG.REASSEMBLE_DUR, 0, 1);
+      renderSandDissolve(p, layout, pLayout, true);
+      if (p >= 1) {
+        mode = 'tree';
+        modeTime = 0;
+      }
     }
 
-    // ---------------------------------------------------------
-    // 4. BOSQICHLARNI BOSHQARISH
-    // ---------------------------------------------------------
-    function setActiveBtn(which) {
-      btnTree.classList.toggle("active", which === "tree");
-      btnPhoto.classList.toggle("active", which === "photo");
-    }
+    requestAnimationFrame(frame);
+  }
 
-    function resetCamera() {
-      zoomedFlag = false;
-      targetZoom = 1.0;
-      targetPanX = 0;
-      targetPanY = 0;
-      btnZoom.classList.remove("active");
-    }
+  /* =========================================================================
+     15. BOSHQARUV, TUGMALAR, ZOOM & TOUCH GESTURES
+     ========================================================================= */
+  function setActiveNav(which) {
+    btnTree.classList.toggle('active', which === 'tree');
+    btnPhoto.classList.toggle('active', which === 'photo');
+    captionWrapEl.style.opacity = which === 'tree' ? '1' : '0';
+  }
 
-    function startGrowing() {
-      clearTimers();
+  function resetCamera() {
+    cam.tzoom = 1; cam.tx = 0; cam.ty = 0;
+    btnZoom.classList.remove('active');
+    zoomLabel.textContent = 'Yaqindan';
+  }
+
+  function triggerDissolveToPhoto() {
+    if (mode === 'dissolving' || mode === 'photo') return;
+    resetCamera();
+    nameBlockEl.classList.remove('visible');
+    setActiveNav('photo');
+    mode = 'dissolving';
+    modeTime = 0;
+  }
+
+  function triggerReassembleToTree() {
+    if (mode === 'tree' || mode === 'growing' || mode === 'reassembling') return;
+    resetCamera();
+    nameBlockEl.classList.remove('visible');
+    setActiveNav('tree');
+    mode = 'reassembling';
+    modeTime = 0;
+  }
+
+  btnZoom.addEventListener('click', () => {
+    if (mode === 'photo' || mode === 'dissolving') {
+      triggerReassembleToTree();
+      return;
+    }
+    if (cam.tzoom > 1.35) {
       resetCamera();
-      introOverlay.classList.add("hidden");
-      nameReveal.classList.remove("visible");
-      treeStats.classList.remove("visible");
-      phraseToast.classList.remove("visible");
-      controls.classList.add("visible");
-      setActiveBtn("tree");
-      stage = "growing";
-      stageTime = 0;
-      partAmount = 0;
-      portalAlpha = 0;
-      swayBoost = 0;
-      curSceneScale = 1;
+    } else {
+      cam.tzoom = CONFIG.ZOOM_PRESET;
+      cam.tx = 0;
+      cam.ty = 40;
+      btnZoom.classList.add('active');
+      zoomLabel.textContent = 'Uzoqdan';
     }
+  });
 
-    function openPhotoReveal() {
-      if (stage === "intro") return;
-      clearTimers();
-      resetCamera();
-      setActiveBtn("photo");
-      treeStats.classList.remove("visible");
-      phraseToast.classList.remove("visible");
-      transStartPart = partAmount;
-      transStartPortal = portalAlpha;
-      transStartScale = curSceneScale;
-      stage = "revealing";
-      stageTime = 0;
+  btnTree.addEventListener('click', () => {
+    if (mode === 'photo' || mode === 'dissolving') triggerReassembleToTree();
+    else resetCamera();
+  });
+
+  btnPhoto.addEventListener('click', () => {
+    triggerDissolveToPhoto();
+  });
+
+  btnReplay.addEventListener('click', () => {
+    resetCamera();
+    nameBlockEl.classList.remove('visible');
+    if (mode === 'photo' || mode === 'dissolving') {
+      mode = 'dissolving';
+      modeTime = 0;
+      setActiveNav('photo');
+    } else {
+      mode = 'growing';
+      modeTime = 0;
+      setActiveNav('tree');
     }
+  });
 
-    function showFullTree() {
-      if (stage === "intro") return;
-      clearTimers();
-      resetCamera();
-      setActiveBtn("tree");
-      nameReveal.classList.remove("visible");
-      treeStats.classList.add("visible");
-      transStartPart = partAmount;
-      transStartPortal = portalAlpha;
-      transStartScale = curSceneScale;
-      stage = "closing";
-      stageTime = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode === 'photo' || mode === 'dissolving') {
+      const now = performance.now();
+      if (now - lastTapTime < 300) triggerReassembleToTree();
+      lastTapTime = now;
+      return;
     }
-
-    function replayAll() {
-      clearTimers();
-      resetCamera();
-      stage = "intro";
-      stageTime = 0;
-      partAmount = 0;
-      portalAlpha = 0;
-      swayBoost = 0;
-      curSceneScale = 1;
-      controls.classList.remove("visible");
-      nameReveal.classList.remove("visible");
-      treeStats.classList.remove("visible");
-      phraseToast.classList.remove("visible");
-      introOverlay.classList.remove("hidden");
-      setActiveBtn("");
-    }
-
-    function showToast(text, lang) {
-      const span = document.createElement("span");
-      span.textContent = `• ${lang}`;
-      phraseToast.textContent = text;
-      phraseToast.appendChild(span);
-      phraseToast.classList.add("visible");
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => phraseToast.classList.remove("visible"), 2800);
-    }
-
-    // Joriy holatdagi chap/o'ng burchak va oraliqni hisoblash
-    function getTreeTransform(partVal, swayExtra) {
-      const amp = 0.011 + swayExtra;
-      const swayL = Math.sin(totalTime * 0.85) * amp - partVal * 0.24;
-      const swayR = Math.sin(totalTime * 0.85 + 0.52) * amp + partVal * 0.24;
-      const spread = partVal * 96;
-      return { swayL, swayR, spread };
-    }
-
-    // ---------------------------------------------------------
-    // 5. ASOSIY RENDER SIKLI (60 FPS)
-    // ---------------------------------------------------------
-    function render(ts) {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min(0.05, (ts - lastTs) / 1000);
-      lastTs = ts;
-      totalTime += dt;
-      stageTime += dt;
-
-      for (let i = 0; i < pulseSparks.length; i++) {
-        pulseSparks[i].t += pulseSparks[i].speed * dt;
-        if (pulseSparks[i].t > 1) pulseSparks[i].t -= 1;
-      }
-
-      zoom = lerp(zoom, targetZoom, Math.min(1, dt * 8.5));
-      panX = lerp(panX, targetPanX, Math.min(1, dt * 10));
-      panY = lerp(panY, targetPanY, Math.min(1, dt * 10));
-
-      // Keshlangan chuqur kosmik fon
-      ctx.drawImage(bgCanvas, 0, 0, W, H);
-      drawAmbientDust();
-
-      if (stage === "intro") {
-        drawIntroNexus();
-        requestAnimationFrame(render);
-        return;
-      }
-
-      // Holat progresslari
-      if (stage === "growing") {
-        const p = clamp(stageTime / 5.2, 0, 1);
-        if (p >= 1) {
-          stage = "tree";
-          stageTime = 0;
-          treeStats.classList.add("visible");
-          schedule(() => {
-            if (stage === "tree" && !zoomedFlag) openPhotoReveal();
-          }, 5600);
-        }
-      } else if (stage === "revealing") {
-        swayBoost = Math.sin(clamp(stageTime / 1.5, 0, 1) * Math.PI) * 0.036;
-        const partT = easeInOutCubic(clamp((stageTime - 0.55) / 1.85, 0, 1));
-        const portT = easeOutCubic(clamp((stageTime - 0.95) / 1.45, 0, 1));
-        partAmount = lerp(transStartPart, 1, partT);
-        portalAlpha = lerp(transStartPortal, 1, portT);
-        curSceneScale = lerp(transStartScale, 1.12, partT);
-        if (stageTime >= 2.45) {
-          stage = "photo";
-          stageTime = 0;
-          swayBoost = 0;
-          partAmount = 1;
-          portalAlpha = 1;
-          curSceneScale = 1.12;
-          nameReveal.classList.add("visible");
-        }
-      } else if (stage === "closing") {
-        const t = easeInOutCubic(clamp(stageTime / 1.35, 0, 1));
-        partAmount = lerp(transStartPart, 0, t);
-        portalAlpha = lerp(transStartPortal, 0, easeOutCubic(clamp(stageTime / 0.85, 0, 1)));
-        curSceneScale = lerp(transStartScale, 1.0, t);
-        swayBoost = Math.sin(clamp(stageTime / 1.35, 0, 1) * Math.PI) * 0.022;
-        if (stageTime >= 1.35) {
-          stage = "tree";
-          stageTime = 0;
-          partAmount = 0;
-          portalAlpha = 0;
-          curSceneScale = 1.0;
-          swayBoost = 0;
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      isDragging = true;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      const now = performance.now();
+      if (now - lastTapTime < 280) {
+        if (cam.tzoom > 1.35) resetCamera();
+        else {
+          cam.tzoom = CONFIG.ZOOM_PRESET;
+          cam.tx = (viewW * 0.5 - e.clientX) * 1.4;
+          cam.ty = (viewH * 0.5 - e.clientY) * 1.4;
+          btnZoom.classList.add('active');
+          zoomLabel.textContent = 'Uzoqdan';
         }
       }
-
-      const { swayL, swayR, spread } = getTreeTransform(partAmount, swayBoost);
-      const treeAlpha = 1 - partAmount * 0.16;
-
-      // Ildizdan uchgacha ko'tariluvchi davriy oltin-zumrad to'lqin
-      const cycle = totalTime % 4.2;
-      const waveT = clamp(cycle / 2.7, 0, 1);
-      const wavePos = lerp(330, -355, waveT);
-      const waveIntensity = cycle < 2.7 ? Math.sin(waveT * Math.PI) * (stage === "photo" ? 0.55 : 0.95) : 0;
-
-      ctx.save();
-      ctx.translate(artCX + panX, artCY + panY);
-      ctx.scale(artScale * zoom * curSceneScale, artScale * zoom * curSceneScale);
-
-      if (stage === "growing") {
-        const normT = clamp(stageTime / 5.2, 0, 1);
-        const trunkP = easeOutCubic(clamp(normT / 0.34, 0, 1));
-        const canopyP = easeOutCubic(clamp((normT - 0.14) / 0.72, 0, 1));
-        const rootP = easeOutCubic(clamp((normT - 0.08) / 0.68, 0, 1));
-
-        drawNexusCoreGlow(1.0 + Math.sin(normT * Math.PI) * 0.6);
-
-        // Organik o'sish maskasi (tana -> ildizlar va gumbaz birga kengayadi)
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(0, 20, 28 + trunkP * 58, 22 + trunkP * 235, 0, 0, Math.PI * 2, false);
-        if (canopyP > 0.01) {
-          ctx.ellipse(0, -90 - canopyP * 58, canopyP * 340, canopyP * 285, 0, 0, Math.PI * 2, false);
-        }
-        if (rootP > 0.01) {
-          ctx.ellipse(0, 120 + rootP * 62, rootP * 325, rootP * 218, 0, 0, Math.PI * 2, false);
-        }
-        ctx.clip();
-        drawTreeHalfTransform(leftTreeCanvas, -1, 0, swayL, 1);
-        drawTreeHalfTransform(rightTreeCanvas, 1, 0, swayR, 1);
-        ctx.restore();
-
-        drawGrowingComets(normT);
-      } else {
-        // Yadro ortidagi mayin oltin-zumrad porlash
-        drawNexusCoreGlow(0.75 + 0.25 * Math.sin(totalTime * 1.6) + (stage === "revealing" ? 0.55 : 0));
-
-        drawTreeHalfTransform(leftTreeCanvas, -1, spread, swayL, treeAlpha);
-        drawTreeHalfTransform(rightTreeCanvas, 1, spread, swayR, treeAlpha);
-
-        drawEnergyWave(wavePos, waveIntensity, spread, swayL, swayR);
-        drawLivePulses(stage === "photo" ? 0.58 : 0.92, spread, swayL, swayR);
-        drawPortalAndPhoto(portalAlpha);
-      }
-
-      ctx.restore();
-
-      requestAnimationFrame(render);
+      lastTapTime = now;
+    } else if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchStartZoom = cam.tzoom;
+      isDragging = false;
     }
+  });
 
-    // ---------------------------------------------------------
-    // 6. TUGMALAR, PINCH-TO-ZOOM VA SHOXGA TEGIB O'QISH
-    // ---------------------------------------------------------
-    btnOpen.addEventListener("click", startGrowing);
-    btnPhoto.addEventListener("click", openPhotoReveal);
-    btnTree.addEventListener("click", showFullTree);
-    btnReplay.addEventListener("click", replayAll);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    btnZoom.addEventListener("click", () => {
-      if (stage === "intro") return;
-      zoomedFlag = !zoomedFlag;
-      targetZoom = zoomedFlag ? 3.2 : 1.0;
-      btnZoom.classList.toggle("active", zoomedFlag);
-      if (zoomedFlag) {
-        clearTimers();
-        targetPanX = 0;
-        targetPanY = stage === "photo" ? 0 : 88 * artScale;
-        clampPan();
-      } else {
-        targetPanX = 0;
-        targetPanY = 0;
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (pinchStartDist > 8) {
+        cam.tzoom = clamp(pinchStartZoom * (d / pinchStartDist), CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
+        const zoomed = cam.tzoom > 1.35;
+        btnZoom.classList.toggle('active', zoomed);
+        zoomLabel.textContent = zoomed ? 'Uzoqdan' : 'Yaqindan';
       }
+    } else if (isDragging && cam.tzoom > 1.04) {
+      cam.tx += e.clientX - lastPointerX;
+      cam.ty += e.clientY - lastPointerY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    }
+  });
+
+  const endPointer = (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinchStartDist = 0;
+    if (activePointers.size === 0) isDragging = false;
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('wheel', (e) => {
+    if (mode !== 'tree') return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.14 : 0.88;
+    cam.tzoom = clamp(cam.tzoom * factor, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
+    if (cam.tzoom <= 1.02) { cam.tx = 0; cam.ty = 0; }
+    const zoomed = cam.tzoom > 1.35;
+    btnZoom.classList.toggle('active', zoomed);
+    zoomLabel.textContent = zoomed ? 'Uzoqdan' : 'Yaqindan';
+  }, { passive: false });
+
+  function handleResize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(viewW * dpr));
+    canvas.height = Math.max(1, Math.round(viewH * dpr));
+    buildBackground();
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(handleResize, 120);
+  });
+
+  /* =========================================================================
+     16. ISHGA TUSHIRISH
+     ========================================================================= */
+  function init() {
+    handleResize();
+    loadPhoto();
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        buildTreeCanvases();
+        buildSandParticles();
+        loaderEl.classList.add('done');
+        mode = 'growing';
+        modeTime = 0;
+        lastTS = performance.now();
+        requestAnimationFrame(frame);
+      }, 30);
     });
+  }
 
-    function pointerDist() {
-      const vals = Array.from(activePointers.values());
-      return Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
-    }
-    function pointerMid() {
-      const vals = Array.from(activePointers.values());
-      return { x: (vals[0].x + vals[1].x) * 0.5, y: (vals[0].y + vals[1].y) * 0.5 };
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (stage === "intro") return;
-      canvas.setPointerCapture(e.pointerId);
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (activePointers.size === 1) {
-        downX = e.clientX;
-        downY = e.clientY;
-        dragBaseX = targetPanX;
-        dragBaseY = targetPanY;
-      } else if (activePointers.size === 2) {
-        clearTimers();
-        pinchStartDist = Math.max(10, pointerDist());
-        pinchStartZoom = targetZoom;
-        const m = pointerMid();
-        pinchMidX = m.x;
-        pinchMidY = m.y;
-        dragBaseX = targetPanX;
-        dragBaseY = targetPanY;
-      }
-    });
-
-    canvas.addEventListener("pointermove", (e) => {
-      if (!activePointers.has(e.pointerId)) return;
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (activePointers.size === 2) {
-        targetZoom = clamp(pinchStartZoom * (pointerDist() / pinchStartDist), 1.0, 4.5);
-        zoomedFlag = targetZoom > 1.08;
-        btnZoom.classList.toggle("active", zoomedFlag);
-        const m = pointerMid();
-        targetPanX = dragBaseX + (m.x - pinchMidX);
-        targetPanY = dragBaseY + (m.y - pinchMidY);
-        clampPan();
-      } else if (activePointers.size === 1 && targetZoom > 1.05) {
-        targetPanX = dragBaseX + (e.clientX - downX);
-        targetPanY = dragBaseY + (e.clientY - downY);
-        clampPan();
-      }
-    });
-
-    function inspectPhraseAt(clientX, clientY) {
-      const denom = artScale * zoom * curSceneScale;
-      const sx = (clientX - artCX - panX) / denom;
-      const sy = (clientY - artCY - panY) / denom;
-
-      // Agar portal ochiq bo'lsa, rasm ustiga tegilganda toast chiqmasin
-      if (portalAlpha > 0.35 && Math.hypot(sx, sy - PORTAL_CY) < PORTAL_R + 18) return;
-
-      const { swayL, swayR, spread } = getTreeTransform(partAmount, swayBoost);
-      const cosL = Math.cos(-swayL), sinL = Math.sin(-swayL);
-      const cosR = Math.cos(-swayR), sinR = Math.sin(-swayR);
-
-      const lxL = (sx + spread) * cosL - (sy - PIVOT_Y) * sinL;
-      const lyL = (sx + spread) * sinL + (sy - PIVOT_Y) * cosL + PIVOT_Y;
-      const lxR = (sx - spread) * cosR - (sy - PIVOT_Y) * sinR;
-      const lyR = (sx - spread) * sinR + (sy - PIVOT_Y) * cosR + PIVOT_Y;
-
-      let best = null, bestD = 34;
-      for (let i = 0; i < phraseSpots.length; i++) {
-        const s = phraseSpots[i];
-        const dx = (s.side === -1 ? lxL : lxR) - s.x;
-        const dy = (s.side === -1 ? lyL : lyR) - s.y;
-        const d = Math.hypot(dx, dy);
-        if (d < bestD) { bestD = d; best = s; }
-      }
-      if (best) showToast(best.text, best.lang);
-    }
-
-    function onPointerEnd(e) {
-      const wasSingle = activePointers.size === 1;
-      activePointers.delete(e.pointerId);
-
-      if (wasSingle && stage !== "intro") {
-        const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-        if (moved < 10) {
-          const now = Date.now();
-          if (now - lastTap < 270) {
-            zoomedFlag = !zoomedFlag;
-            targetZoom = zoomedFlag ? 3.0 : 1.0;
-            btnZoom.classList.toggle("active", zoomedFlag);
-            if (!zoomedFlag) {
-              targetPanX = 0;
-              targetPanY = 0;
-            } else {
-              clearTimers();
-              targetPanX = (artCX - e.clientX) * 0.85;
-              targetPanY = (artCY - e.clientY) * 0.85;
-              clampPan();
-            }
-            lastTap = 0;
-          } else {
-            lastTap = now;
-            inspectPhraseAt(e.clientX, e.clientY);
-          }
-        }
-      }
-    }
-    canvas.addEventListener("pointerup", onPointerEnd);
-    canvas.addEventListener("pointercancel", onPointerEnd);
-
-    canvas.addEventListener("wheel", (e) => {
-      if (stage === "intro") return;
-      e.preventDefault();
-      targetZoom = clamp(targetZoom - e.deltaY * 0.0022, 1.0, 4.5);
-      zoomedFlag = targetZoom > 1.08;
-      btnZoom.classList.toggle("active", zoomedFlag);
-      if (zoomedFlag) clearTimers();
-      clampPan();
-    }, { passive: false });
-
-    // Ishga tushirish
-    buildAllTrees();
-
-    const img = new Image();
-    img.onload = () => {
-      photoImg = img;
-      photoLoaded = true;
-    };
-    img.onerror = () => {
-      photoFailed = true;
-    };
-    img.src = CONFIG.RASM;
-
-    requestAnimationFrame(render);
-  </script>
+  init();
+})();
+</script>
 </body>
 </html>
