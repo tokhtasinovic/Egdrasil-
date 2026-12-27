@@ -13,9 +13,16 @@ button{position:fixed;left:50%;transform:translateX(-50%);border:1px solid rgba(
 button.off{opacity:0;pointer-events:none}
 #cap{position:fixed;left:0;right:0;text-align:center;color:#f4ecff;font-style:italic;font-size:30px;text-shadow:0 0 18px rgba(176,150,220,.8);opacity:0;transition:opacity 2s;padding:0 16px;pointer-events:none}
 #cap.on{opacity:1}
+#toast,#count{position:fixed;left:50%;transform:translateX(-50%);color:#e6f7ee;white-space:nowrap;opacity:0;transition:opacity .8s;pointer-events:none;font-style:italic}
+#toast{top:calc(env(safe-area-inset-top,0px) + 14px);font-size:15px;padding:8px 18px;border-radius:99px;background:rgba(10,32,36,.8);max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#count{bottom:calc(env(safe-area-inset-bottom,0px) + 68px);font-size:15px}
+#skip{bottom:calc(env(safe-area-inset-bottom,0px) + 16px);font-size:15px;padding:9px 26px}
 </style></head><body>
 <canvas id="c" aria-label="Muhabbat daraxti"></canvas>
 <div id="cap">Moxi, seni sevaman</div>
+<div id="toast"></div>
+<div id="count">126 tilda: seni sevaman</div>
+<button id="skip" class="off">Davom etish</button>
 <button id="open">Ochish</button>
 <button id="again" class="off">Qayta</button>
 <input id="file" type="file" accept="image/*" hidden>
@@ -23,7 +30,8 @@ button.off{opacity:0;pointer-events:none}
 (()=>{"use strict";
 const REPO="tokhtasinovic/Egdrasil-",NAME="1607B3F0-3938-4D1B-907D-3A73294CFD14.jpeg";
 const $=id=>document.getElementById(id),cv=$("c"),ctx=cv.getContext("2d");
-const TAU=Math.PI*2,Q=1.5;
+const TAU=Math.PI*2,Q=Math.min(window.devicePixelRatio||1,2),PQ=1.5;
+const IZ=[["Gönlüm sende","Turkcha","Ko‘nglim senda"],["Sa oled mu kõik","Estoncha","Sen mening borlig‘imsan"],["Jeg elsker dig","Datcha","Men seni sevaman"],["Волим те","Serbcha","Volim te"],["Te iubesc","Rumincha","Men seni sevaman"],["Waan ku jeclahay","Somalicha","Men seni sevaman"],["Ti si moje sve","Xorvatcha","Sen mening borlig‘imsan"],["Umr yo‘ldoshimsan","O‘zbekcha","You are my life companion"],["زه تا سره مینه لرم","Pushtucha","Za ta sara meena laram"],["Dama la bëgg","Volofcha","Men seni sevaman"],["Wewe ni moyo wangu","Suaxili","Sen mening qalbimsan"],["Em là cả thế giới","Vyetnamcha","Sen butun dunyomsan"],["Inħobbok","Maltacha","Men seni sevaman"],["Түбөлүк сени менен","Qirg‘izcha","Tuboluk seni menen"],["Ti cherzo bene","Sardiniycha","Seni yaxshi ko‘raman"],["Mi amas vin","Esperanto","Men seni sevaman"],["Мен сени сүйөм","Qirg‘izcha","Men seni suyom"],["Volim te","Bosniycha","Men seni sevaman"],["Siempre contigo","Ispancha","Doim sen bilan"],["तुम मेरी दुनिया हो","Hindcha","Tum meri duniya ho"],["Aš tave myliu","Litvacha","Men seni sevaman"],["Inhliziyo yami ingeyakho","Zulucha","Qalbim seniki"],["Você é minha luz","Portugalcha","Sen mening nurimsan"],["Эпӗ сана юрататӑп","Chuvashcha","Epe sana yuratatap"],["Moje serce jest twoje","Polyakcha","Qalbim seniki"],["ຮັກເຈົ້າຕະຫຼອດໄປ","Laoscha","Hak chao talot pai"],["Ianao no foko","Malagasicha","Sen mening qalbimsan"],["Tha gaol agam ort","Shotlandcha","Men seni sevaman"],["마음이 너에게","Koreyscha","Maeumi neoege"],["Rohayhu","Guaranicha","Men seni sevaman"],["Ọkàn mi jẹ́ tìrẹ","Yorubacha","Qalbim seniki"],["ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ","Panjobcha","Main tainu pyar karda haan"],["Maite zaitut","Baskcha","Men seni sevaman"],["את הכל בשבילי","Ibroniycha","At hakol bishvili"],["Ömrüm seninle güzel","Turkcha","Umrim sen bilan go‘zal"],["তুমি আমার সব","Bengalcha","Tumi amar shob"],["Ndagukunda","Kinyarvandacha","Men seni sevaman"],["ខ្ញុំស្រឡាញ់អ្នក","Kxmercha","Knhom sralanh anak"],["T'aimi","Oksitancha","Men seni sevaman"],["Мин эйигин таптыыбын","Saxacha","Min eyigin taptyybyn"],["Dilê min yê te ye","Kurdcha","Qalbim seniki"],["මම ඔයාට ආදරෙයි","Singalcha","Mama oyata adarei"],["म तिमीलाई माया गर्छु","Nepalcha","Ma timilai maya garchu"],["Ndiyakuthanda","Kosacha","Men seni sevaman"],["Ты мой свет","Ruscha","Ty moy svet"],["أنت حياتي","Arabcha","Hayotimsan"],["หัวใจเป็นของเธอ","Taycha","Huachai pen khong thoe"],["Jag älskar dig","Shvedcha","Men seni sevaman"],["Ту ҳастии манӣ","Tojikcha","Tu hastii mani"],["სამუდამოდ შენი","Gruzincha","Samudamod sheni"],["Nkwagala","Luganda","Men seni sevaman"],["હું તને પ્રેમ કરું છું","Gujaraticha","Hun tane prem karun chhun"],["Ты маё ўсё","Belaruscha","Ty mayo usyo"],["我愛你","Kantoncha","Ngo oi nei"],["Hatiku milikmu","Malaycha","Qalbim seniki"],["Йөрәгем синеке","Tatarcha","Yoragem sineke"],["愛してる","Yaponcha","Aishiteru"],["मी तुझ्यावर प्रेम करतो","Marathicha","Mi tujhyavar prem karto"],["Endlessly yours","Inglizcha","Cheksiz senikiman"],["እወድሻለሁ","Amxarcha","Ewedishalehu"],["Үүрд хамтдаа","Mo‘g‘ulcha","Uurd khamtdaa"],["ང་ཁྱོད་ལ་དགའ་པོ་ཡོད།","Tibetcha","Nga khyod la dga' po yod"],["Ndimakukonda","Chichevacha","Men seni sevaman"],["Tu es ma vie","Fransuzcha","Sen mening hayotimsan"],["என் இதயம் உன்னுடையது","Tamilcha","En idhayam unnudaiyadhu"],["Të dua","Albancha","Men seni sevaman"],["Miluji tě","Chexcha","Men seni sevaman"],["То абад бо ту","Tojikcha","To abad bo tu"],["Я тебя люблю","Ruscha","Ya tebya lyublyu"],["Umutima wanjye ni uwawe","Kinyarvandacha","Qalbim seniki"],["Si jaalladha","Oromo","Men seni sevaman"],["Zuciyata taka ce","Hausacha","Qalbim seniki"],["Мен сені сүйемін","Qozoqcha","Men seni suyemin"],["মই তোমাক ভাল পাওঁ","Assamcha","Moi tomak bhal pao"],["Men seni söýýärin","Turkmancha","Men seni sevaman"],["Kea u rata","Sesotocha","Men seni sevaman"],["Əbədi səninəm","Ozarbayjoncha","Abadiy senikiman"],["Nalingi yo","Lingala","Men seni sevaman"],["Voor altijd van jou","Niderlandcha","Abadiy senikiman"],["넌 나의 빛이야","Koreyscha","Neon naui bichiya"],["För alltid din","Shvedcha","Abadiy senikiman"],["Tu esi mano viskas","Litvacha","Sen mening borlig‘imsan"],["Eres mi luz","Ispancha","Sen mening nurimsan"],["Ti je jeta ime","Albancha","Sen mening hayotimsan"],["Na zawsze twój","Polyakcha","Abadiy senikiman"],["Rwy'n dy garu di","Uelscha","Men seni sevaman"],["حبيبي إلى الأبد","Arabcha","Abadiy sevgilim"],["Semper tuus","Lotincha","Abadiy senikiman"],["Ngiyakuthanda","Zulucha","Men seni sevaman"],["Tu es ma lumière","Fransuzcha","Sen mening nurimsan"],["Я цябе кахаю","Belaruscha","Ya tsyabe kakhayu"],["Зүрх минь чинийх","Mo‘g‘ulcha","Zurkh min chiniikh"],["Kalbim senin","Turkcha","Qalbim seniki"],["میرا دل تمہارا ہے","Urducha","Mera dil tumhara hai"],["Ámote","Galisiycha","Men seni sevaman"],["Ljubim te","Slovencha","Men seni sevaman"],["ਮੇਰਾ ਦਿਲ ਤੇਰਾ ਹੈ","Panjobcha","Mera dil tera hai"],["Ti amo","Italyancha","Men seni sevaman"],["Minä rakastan sinua","Fincha","Men seni sevaman"],["ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","Malayalamcha","Njan ninne snehikkunnu"],["Mahal kita","Tagalogcha","Men seni sevaman"],["እወድሃለሁ","Amxarcha","Ewedihalehu"],["Da garout a ran","Bretoncha","Men seni sevaman"],["Es tevi mīlu","Latishcha","Men seni sevaman"],["أنت كل شيء","Arabcha","Borlig‘imsan"],["Te adoro","Ispancha","Senga maftunman"],["Il mio cuore è tuo","Italyancha","Qalbim seniki"],["നീ എന്റെ ജീവനാണ്","Malayalamcha","Nee ente jeevananu"],["Ke a go rata","Tsvanacha","Men seni sevaman"],["我的心属于你","Xitoycha","Wo de xin shuyu ni"],["Nur du","Nemischa","Faqat sen"],["Ez ji te hez dikim","Kurdcha","Men seni sevaman"],["Intliziyo yam yeyakho","Kosacha","Qalbim seniki"],["Mo chroí","Irlandcha","Mening qalbim"],["You are my light","Inglizcha","Sen mening nurimsan"],["Tiako ianao","Malagasicha","Men seni sevaman"],["For alltid din","Norvegcha","Abadiy senikiman"],["Sən mənim işığımsan","Ozarbayjoncha","Sen mening nurimsan"],["Cor meum tibi","Lotincha","Qalbim senga"],["Είσαι το φως μου","Yunoncha","Eisai to fos mou"],["Navždy tvůj","Chexcha","Abadiy senikiman"],["Мин сине яратам","Tatarcha","Min sine yaratam"],["Obi m bụ nke gị","Igbocha","Qalbim seniki"],["مەن سېنى سۆيىمەن","Uyg‘urcha","Men seni soyimen"],["Mi corazón es tuyo","Ispancha","Qalbim seniki"],["நான் உன்னை காதலிக்கிறேன்","Tamilcha","Naan unnai kaadhalikkiren"],["Mwen renmen ou","Gaiti kreolchasi","Men seni sevaman"],["నేను నిన్ను ప్రేమిస్తున్నాను","Telugucha","Nenu ninnu premistunnanu"],["Ti tengu caru","Korsikancha","Men seni sevaman"],["Chosen every day","Inglizcha","Har kuni tanlaganim"],["Yolg‘iz senga atalganman","O‘zbekcha","I am meant only for you"],["Mijn hart is van jou","Niderlandcha","Qalbim seniki"],["Ech hunn dech gär","Lyuksemburgcha","Men seni sevaman"],["Tá grá agam ort","Irlandcha","Men seni sevaman"],["បងស្រឡាញ់អូន","Kxmercha","Bong sralanh oun"],["Mein Herz gehört dir","Nemischa","Qalbim senga tegishli"],["Aku cinta kamu","Indonezcha","Men seni sevaman"],["Atiku mung kanggo kowe","Yavacha","Qalbim faqat senga"],["أنت نوري","Arabcha","Nurimsan"],["Kocham cię","Polyakcha","Men seni sevaman"],["我爱你","Xitoycha","Wo ai ni"],["تو همه چیز منی","Forscha","To hame chize mani"],["Я тебе кохаю","Ukraincha","Ya tebe kokhayu"],["Salawasna sareng anjeun","Sundancha","Doim sen bilan"],["Por siempre tuyo","Ispancha","Abadiy senikiman"],["My heart is yours","Inglizcha","Qalbim seniki"],["Jij bent mijn alles","Niderlandcha","Sen mening borlig‘imsan"],["Int kollox għalija","Maltacha","Sen mening borlig‘imsan"],["Sonsuza dek senin","Turkcha","Abadiy senikiman"],["Au domoni iko","Fijicha","Men seni sevaman"],["زما زړه ستا دی","Pushtucha","Zma zra sta day"],["Мәңге синең белән","Tatarcha","Mange sinen belan"],["Milujem ťa","Slovakcha","Men seni sevaman"],["Moyo wangu ndewako","Shonacha","Qalbim seniki"],["صرف تم","Urducha","Sirf tum"],["Gihigugma tika","Sebuanocha","Men seni sevaman"],["Ti si moje vse","Slovencha","Sen mening borlig‘imsan"],["Përgjithmonë yti","Albancha","Abadiy senikiman"],["قلبم مال توست","Forscha","Ghalbam male tost"],["Sunquyqa qampam","Kechuacha","Qalbim seniki"],["Jsi moje všechno","Chexcha","Sen mening borlig‘imsan"],["ನನ್ನ ಹೃದಯ ನಿನ್ನದು","Kannadacha","Nanna hrudaya ninnadu"],["Kuʻu ipo","Gavaycha","Mening sevgilim"],["Amor vincit omnia","Lotincha","Sevgi hamma narsani yengadi"],["Ik hâld fan dy","Frizcha","Men seni sevaman"],["Qalbim senga tegishli","O‘zbekcha","My heart belongs to you"],["Je t'aime","Fransuzcha","Men seni sevaman"],["Jy is my alles","Afrikaans","Sen mening borlig‘imsan"],["Я обожаю тебя","Ruscha","Ya obozhayu tebya"],["Selamanya milikmu","Indonezcha","Abadiy senikiman"],["ฉันรักคุณ","Taycha","Chan rak khun"],["Aku cinta padamu","Malaycha","Men seni sevaman"],["Only you, always","Inglizcha","Faqat sen, doimo"],["నువ్వే నా ప్రపంచం","Telugucha","Nuvve na prapancham"],["Du er alt for meg","Norvegcha","Sen mening borlig‘imsan"],["You are my calm","Inglizcha","Sen mening sokinligimsan"],["Þú ert allt mitt","Islandcha","Sen mening borlig‘imsan"],["Fy nghariad","Uelscha","Mening sevgim"],["תמיד שלך","Ibroniycha","Tamid shelakh"],["ʻOku ou ʻofa ʻiate koe","Tongacha","Men seni sevaman"],["Kamu segalanya bagiku","Indonezcha","Sen mening borlig‘imsan"],["Jeg elsker deg","Norvegcha","Men seni sevaman"],["Ты моё счастье","Ruscha","Ty moyo schastye"],["Ľúbim ťa","Slovakcha","Seni sevaman"],["আমি তোমাকে ভালোবাসি","Bengalcha","Ami tomake bhalobashi"],["Aku sayang kamu","Indonezcha","Seni yaxshi ko‘raman"],["항상 네 곁에","Koreyscha","Hangsang ne gyeote"],["À jamais à toi","Fransuzcha","Mangu seniki"],["永遠に君のもの","Yaponcha","Eien ni kimi no mono"],["أعشقك","Arabcha","A'shaquk"],["Мен сені жақсы көремін","Qozoqcha","Men seni jaqsy koremin"],["Habang buhay","Tagalogcha","Bir umr"],["Ek het jou lief","Afrikaans","Men seni sevaman"],["Eng go‘zal orzuyimsan","O‘zbekcha","You are my sweetest dream"],["Σ' αγαπώ","Yunoncha","S' agapo"],["With all my heart","Inglizcha","Butun qalbim bilan"],["Örökké a tiéd","Vengercha","Abadiy senikiman"],["你係我嘅全部","Kantoncha","Nei hai ngo ge cyun bou"],["Você é meu tudo","Portugalcha","Sen mening borlig‘imsan"],["ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ","Kannadacha","Naanu ninnannu preetisuttene"],["Mãi mãi bên nhau","Vyetnamcha","Abadiy birga"],["Ти си моето сè","Makedoncha","Ti si moeto se"],["Te vagy a mindenem","Vengercha","Sen mening borlig‘imsan"],["Είσαι η ζωή μου","Yunoncha","Eisai i zoi mou"],["אני אוהב אותך","Ibroniycha","Ani ohev otakh"],["Ndinokuda","Shonacha","Men seni sevaman"],["ମୁଁ ତୁମକୁ ଭଲପାଏ","Odiacha","Mu tumaku bhalapae"],["君がすべて","Yaponcha","Kimi ga subete"],["Simply adore you","Inglizcha","Seni chin dildan sevaman"],["Ina son ka","Hausacha","Men seni sevaman"],["Mon âme t'appartient","Fransuzcha","Ruhim senga tegishli"],["Per sempre teu","Katalancha","Abadiy senikiman"],["Du er mit alt","Datcha","Sen mening borlig‘imsan"],["Te amo","Lotincha","Men seni sevaman"],["Ești totul pentru mine","Rumincha","Sen mening borlig‘imsan"],["Mángi senikimen","Qoraqalpoqcha","Abadiy senikiman"],["ჩემი გული შენია","Gruzincha","Chemi guli shenia"],["أحبك","Arabcha","Uhibbuk"],["तिमी मेरो सबथोक हौ","Nepalcha","Timi mero sabthok hau"],["माझं हृदय तुझं आहे","Marathicha","Majha hriday tujha aahe"],["તું મારી દુનિયા છે","Gujaraticha","Tu mari duniya chhe"],["N b'i fè","Bambara","Men seni sevaman"],["මගේ හදවත ඔබේ","Singalcha","Mage hadavata obe"],["Held in my heart","Inglizcha","Yuragimda asralgan"],["सिर्फ़ तुम","Hindcha","Sirf tum"],["Yuragim sen bilan","O‘zbekcha","My heart is with you"],["Sen benim her şeyimsin","Turkcha","Sen mening borlig‘imsan"],["Para sempre seu","Portugalcha","Abadiy senikiman"],["너뿐이야","Koreyscha","Neoppuniya"],["Júregim seniki","Qoraqalpoqcha","Yuragim seniki"],["Жүрегім сенікі","Qozoqcha","Juregim seniki"],["Ман туро дӯст медорам","Tojikcha","Man turo dust medoram"],["مەڭگۈ سېنىڭ بىلەن","Uyg‘urcha","Menggu sening bilen"],["Sei il mio tutto","Italyancha","Sen mening borlig‘imsan"],["你是我生命的光","Xitoycha","Ni shi wo shengming de guang"],["فقط تو","Forscha","Faghat to"],["मैं तुमसे प्यार करता हूँ","Hindcha","Main tumse pyaar karta hoon"],["一生一世","Xitoycha","Yisheng yishi"],["Em yêu anh","Vyetnamcha","Men seni sevaman"],["Srce je tvoje","Bosniycha","Qalb seniki"],["Mehr-muhabbatim seniki","O‘zbekcha","My love and care are yours"],["Zauvijek tvoj","Xorvatcha","Abadiy senikiman"],["Yuragimdagi yagona nom","O‘zbekcha","The only name in my heart"],["Ou te alofa ia te oe","Samoacha","Men seni sevaman"],["Men seni súyemen","Qoraqalpoqcha","Men seni sevaman"],["Sen bor — dunyo go‘zal","O‘zbekcha","With you the world is beautiful"],["Ĉiam via","Esperanto","Abadiy senikiman"],["A hụrụ m gị n'anya","Igbocha","Men seni sevaman"],["Би чамд хайртай","Mo‘g‘ulcha","Bi chamd khairtai"],["Հավերժ քոնը","Armancha","Haverzh qonə"],["Ewige Liebe","Nemischa","Abadiy sevgi"],["চিরদিন তোমার","Bengalcha","Chirodin tomar"],["Aku tresna marang sliramu","Yavacha","Men seni sevaman"],["영원한 사랑","Koreyscha","Yeongwonhan sarang"],["হৃদয় তোমার","Bengalcha","Hridoy tomar"],["Immer bei dir","Nemischa","Doim yoningdaman"],["Olet kaikkeni","Fincha","Sen mening borlig‘imsan"],["Per sempre tuo","Italyancha","Abadiy senikiman"],["تم میری زندگی ہو","Urducha","Tum meri zindagi ho"],["Ürəyim sənindir","Ozarbayjoncha","Yuragim seniki"],["ผมรักคุณ","Taycha","Phom rak khun"],["Abdi bogoh ka anjeun","Sundancha","Men seni sevaman"],["तुम मेरी रोशनी हो","Hindcha","Tum meri roshni ho"],["有你真好","Xitoycha","You ni zhen hao"],["Jesteś moim wszystkim","Polyakcha","Sen mening borlig‘imsan"],["Kei te aroha au ki a koe","Maoricha","Men seni sevaman"],["Aşkım benim","Turkcha","Mening sevgim"],["Milele nawe","Suaxili","Abadiy sen bilan"],["Завинаги твой","Bolgarcha","Zavinagi tvoy"],["My one and only","Inglizcha","Mening yagonam"],["Qalbigaygu waa kaaga","Somalicha","Qalbim seniki"],["ຂ້ອຍຮັກເຈົ້າ","Laoscha","Khoy hak chao"],["Vi estas mia ĉio","Esperanto","Sen mening borlig‘imsan"],["Nire bihotza zurea da","Baskcha","Qalbim seniki"],["I love you","Inglizcha","Men seni sevaman"],["Sei la mia vita","Italyancha","Sen mening hayotimsan"],["Mi stima bo","Papiamento","Men seni sevaman"],["永遠愛你","Kantoncha","Wing jyun oi nei"],["Για πάντα δικός σου","Yunoncha","Gia panta dikos sou"],["Meu coração é teu","Portugalcha","Qalbim seniki"],["Назавжди твій","Ukraincha","Nazavzhdy tviy"],["Ти моє все","Ukraincha","Ty moye vse"],["Ikaw ang lahat sa akin","Tagalogcha","Sen mening borlig‘imsan"],["Ég elska þig","Islandcha","Men seni sevaman"],["Ты моё всё","Ruscha","Ty moyo vsyo"],["Eres mi vida","Ispancha","Sen mening hayotimsan"],["Мин һине яратам","Boshqirdcha","Min hine yaratam"],["Mən səni sevirəm","Ozarbayjoncha","Men seni sevaman"],["نور زندگی من","Forscha","Noor-e zendegi-e man"],["Für immer dein","Nemischa","Abadiy senikiman"],["Обичам те","Bolgarcha","Obicham te"],["ਤੂੰ ਮੇਰੀ ਜ਼ਿੰਦਗੀ ਹੈਂ","Panjobcha","Tu meri zindagi hain"],["你是我的全部","Xitoycha","Ni shi wo de quanbu"],["မင်းကိုချစ်တယ်","Birmacha","Min ko chit tal"],["Ես քեզ սիրում եմ","Armancha","Yes kez sirum em"],["사랑해요","Koreyscha","Saranghaeyo"],["Tək sən","Ozarbayjoncha","Faqat sen"],["Kuyayki","Kechuacha","Men seni sevaman"],["心心相印","Xitoycha","Xinxin xiangyin"],["Solo tú","Ispancha","Faqat sen"],["Ma armastan sind","Estoncha","Men seni sevaman"],["Mo ghràdh","Shotlandcha","Mening sevgim"],["Сен менің жарығымсың","Qozoqcha","Sen menin jarygymsyn"],["Mo nifẹ rẹ","Yorubacha","Men seni sevaman"],["Canımın içi","Turkcha","Jonimning ichi"],["Aina sinun","Fincha","Doim senikiman"],["Men seni juda sevaman","O‘zbekcha","I love you so much"],["Те сакам","Makedoncha","Te sakam"],["Tongimning quyoshisan","O‘zbekcha","You are the sun of my morning"],["दिल तुम्हारा है","Hindcha","Dil tumhara hai"],["Amore eterno","Italyancha","Mangu sevgi"],["Ikaw akong tanan","Sebuanocha","Sen mening borlig‘imsan"],["سعادتي بك","Arabcha","Baxtim senda"],["Tu esi mans viss","Latishcha","Sen mening borlig‘imsan"],["Ina son ki","Hausacha","Men seni sevaman"],["روحي معك","Arabcha","Ruhi ma'ak"],["Қалбим сенга тегишли","O‘zbekcha","Qalbim senga tegishli"],["Сен менин жарыгымсың","Qirg‘izcha","Sen menin jarygymsyn"],["진심으로 사랑해","Koreyscha","Jinsimeuro saranghae"],["Дилам аз туст","Tojikcha","Dilam az tust"],["Seni seviyorum","Turkcha","Men seni sevaman"],["Aloha wau iā ʻoe","Gavaycha","Men seni sevaman"],["Mydama seniň bilen","Turkmancha","Doim sen bilan"],["Ich liebe dich","Nemischa","Men seni sevaman"],["Ko koe taku ngākau","Maoricha","Sen mening qalbimsan"],["Ýüregim seniňki","Turkmancha","Yuragim seniki"],["Йөрәгем һинеке","Boshqirdcha","Yoragem hineke"],["Szeretlek","Vengercha","Men seni sevaman"],["영원히 너와","Koreyscha","Yeongwonhi neowa"],["Sen mening nurimsan","O‘zbekcha","You are my light"],["Du är mitt allt","Shvedcha","Sen mening borlig‘imsan"],["Ti voglio bene","Italyancha","Seni yaxshi ko‘raman"],["T'estimo","Katalancha","Men seni sevaman"],["Só você","Portugalcha","Faqat sen"],["Единственная моя","Ruscha","Yedinstvennaya moya"],["Still falling for you","Inglizcha","Hamon senga oshiqman"],["My soul knows you","Inglizcha","Ruhim seni taniydi"],["Qalbingga yaqinman","O‘zbekcha","I am close to your heart"],["Eres mi todo","Ispancha","Sen mening borlig‘imsan"],["You complete me","Inglizcha","Sen meni to‘ldirasan"],["Sana aşığım","Turkcha","Senga oshiqman"],["Ти си моје све","Serbcha","Ti si moje sve"],["عاشقتم","Forscha","Asheghetam"],["Mi amor eterno","Ispancha","Abadiy sevgim"],["Заувек твој","Serbcha","Zauvek tvoj"],["Solo tu","Italyancha","Faqat sen"],["大好きだよ","Yaponcha","Daisuki da yo"],["Мәңгі сенікімін","Qozoqcha","Mangi senikimin"],["Abadiy senikiman","O‘zbekcha","Forever yours"],["Ти си моят живот","Bolgarcha","Ti si moyat zhivot"],["Моё сердце твоё","Ruscha","Moyo serdtse tvoyo"],["يۈرىكىم سېنىڭ","Uyg‘urcha","Yurikim sening"],["Anh yêu em","Vyetnamcha","Men seni sevaman"],["دوستت دارم","Forscha","Dooset daram"],["Душа моя с тобой","Ruscha","Dusha moya s toboy"],["إلى الأبد","Arabcha","Ila al-abad"],["Every beat is for you","Inglizcha","Har yurak urishim sen uchun"],["Ets el meu tot","Katalancha","Sen mening borlig‘imsan"],["Сен менинг бахтимсан","O‘zbekcha","Sen mening baxtimsan"],["მიყვარხარ","Gruzincha","Miqvarkhar"],["يا نبض قلبي","Arabcha","Yuragim urishi"],["Du bist mein Licht","Nemischa","Sen mening nurimsan"],["Navždy tvoj","Slovakcha","Abadiy senikiman"],["To the moon and back","Inglizcha","Cheksiz muhabbat"],["True love endures","Inglizcha","Chin sevgi boqiy"],["Только ты","Ruscha","Tolko ty"],["いつもそばに","Yaponcha","Itsumo soba ni"],["只爱你一人","Xitoycha","Zhi ai ni yiren"],["Навсегда твой","Ruscha","Navsegda tvoy"],["Har nafasda sen borsan","O‘zbekcha","You are in every breath"],["Du bist mein Leben","Nemischa","Sen mening hayotimsan"],["सदा तुम्हारा","Hindcha","Sada tumhara"],["Тек сен","Qozoqcha","Tek sen"],["میں تم سے محبت کرتا ہوں","Urducha","Main tumse mohabbat karta hoon"],["Mereu al tău","Rumincha","Doim senikiman"],["Nakupenda","Suaxili","Men seni sevaman"],["Sevgim so‘nmaydi","O‘zbekcha","My love never fades"],["أحبك بلا حدود","Arabcha","Cheksiz sevaman"],["사랑해","Koreyscha","Saranghae"],["Eu te amo","Portugalcha","Men seni sevaman"],["ずっと一緒","Yaponcha","Zutto issho"],["Мен сени севаман","O‘zbekcha","Men seni sevaman"],["Je t'adore","Fransuzcha","Senga oshiqman"],["Ruhum seninle","Turkcha","Ruhim sen bilan"],["Ти моє світло","Ukraincha","Ty moye svitlo"],["My favorite feeling","Inglizcha","Eng sevimli tuyg‘um"],["Işığımsın","Turkcha","Nurimsan"],["君だけを愛す","Yaponcha","Kimi dake o aisu"],["รักเธอเสมอ","Taycha","Rak thoe samoe"],["Sog‘inchim cheksiz","O‘zbekcha","My longing is endless"],["Quérote","Galisiycha","Seni yaxshi ko‘raman"],["爱你到永远","Xitoycha","Ai ni dao yongyuan"],["Te quiero","Ispancha","Seni yaxshi ko‘raman"],["心から愛してる","Yaponcha","Kokoro kara aishiteru"],["Senga talpinaman","O‘zbekcha","I yearn for you"],["قلبي لك","Arabcha","Qalbi lak"],["Сен менинг нуримсан","O‘zbekcha","Sen mening nurimsan"],["Ik hou van jou","Niderlandcha","Men seni sevaman"],["Mon cœur est à toi","Fransuzcha","Qalbim seniki"],["Mi alma es tuya","Ispancha","Ruhim seniki"],["Pour toujours","Fransuzcha","Abadiy"],["Назаўсёды твой","Belaruscha","Nazausyody tvoy"],["Ты моя жизнь","Ruscha","Ty moya zhizn"],["Ruhim sen bilan tinch","O‘zbekcha","My soul is at peace with you"],["Men seni sevaman","O‘zbekcha","I love you"],["Hayatımın anlamı","Turkcha","Hayotimning ma'nosi"],["永远爱你","Xitoycha","Yongyuan ai ni"],["Жүрөгүм сеники","Qirg‘izcha","Jurogum seniki"],["Her nefesim sensin","Turkcha","Har nafasim sensan"],["Դու իմ կյանքն ես","Armancha","Du im kyanqn es"],["Любовь навсегда","Ruscha","Lyubov navsegda"],["Mon amour éternel","Fransuzcha","Mangu sevgim"],["Hayotimning mazmunisan","O‘zbekcha","You are the meaning of my life"],["Saya sayang awak","Malaycha","Seni yaxshi ko‘raman"],["Ishqim mangu","O‘zbekcha","My love is eternal"],["ချစ်တယ်","Birmacha","Chit tal"],["幸せをありがとう","Yaponcha","Shiawase o arigatou"],["You are my everything","Inglizcha","Sen mening borlig‘imsan"],["Сердце бьётся тобой","Ruscha","Serdtse byotsya toboy"],["Senga oshiqman","O‘zbekcha","I am in love with you"],["Sen mening borlig‘imsan","O‘zbekcha","You are my everything"],["ہمیشہ تمہارا","Urducha","Hamesha tumhara"],["Tu es mon tout","Fransuzcha","Sen mening borlig‘imsan"],["Always and forever","Inglizcha","Doim va abadiy"],["내 전부야","Koreyscha","Nae jeonbuya"],["Sei la mia luce","Italyancha","Sen mening nurimsan"],["Sening tabassuming dunyoim","O‘zbekcha","Your smile is my world"],["Rien que toi","Fransuzcha","Faqat sen"],["Ko‘zlaringda baxt bor","O‘zbekcha","There is joy in your eyes"],["Baxtim sendadir","O‘zbekcha","My happiness is in you"],["İyi ki varsın","Turkcha","Yaxshiyam borsan"],["تا ابد با تو","Forscha","Ta abad ba to"],["君は僕の光","Yaponcha","Kimi wa boku no hikari"],["Ты мой покой","Ruscha","Ty moy pokoy"],["В каждом вдохе ты","Ruscha","V kazhdom vdokhe ty"],["Tek gerçeğimsin","Turkcha","Yagona haqiqatimsan"],["Bir umr sen bilan","O‘zbekcha","With you for a lifetime"],["Du bist mein Alles","Nemischa","Sen mening borlig‘imsan"],["Amor eterno","Portugalcha","Abadiy sevgi"],["You are my home","Inglizcha","Sen mening makonimsan"],["You glow in my dark","Inglizcha","Zulmatimda porlaysan"],["Tunimning oyisan","O‘zbekcha","You are the moon of my night"],["Ich hab dich lieb","Nemischa","Seni yaxshi ko‘raman"],["Love beyond words","Inglizcha","So‘zga sig‘mas muhabbat"],["Sweetest miracle","Inglizcha","Eng shirin mo‘jiza"],["Бесконечно люблю","Ruscha","Beskonechno lyublyu"],["Mening yagonamsan","O‘zbekcha","You are my one and only"],["Doim yodingdaman","O‘zbekcha","Always thinking of you"],["Mine for eternity","Inglizcha","Mangu meniki"],["Forever yours","Inglizcha","Abadiy senikiman"],["Written in the stars","Inglizcha","Yulduzlarga bitilgan"],["Абадий сеникиман","O‘zbekcha","Abadiy senikiman"],["Closer than breath","Inglizcha","Nafasdan ham yaqin"],["Юрагим сен билан","O‘zbekcha","Yuragim sen bilan"]];
 let seed=21;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mk=(w,h)=>{const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -32,18 +40,6 @@ let W,H,bg,tree,buf,bctx,img32,data,mist;
 function blob(g,x,y,rx,ry,rgb,a){g.save();g.translate(x,y);g.scale(rx,ry);
  const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,`rgba(${rgb},${a})`);q.addColorStop(.55,`rgba(${rgb},${a*.45})`);q.addColorStop(1,`rgba(${rgb},0)`);
  g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
-/* uchi ingichkalashuvchi egri shox */
-function taper(g,p,w0,w1,color){const a=[],b=[];
- for(let i=0;i<=16;i++){const t=i/16,u=1-t,x=u*u*p[0]+2*u*t*p[2]+t*t*p[4],y=u*u*p[1]+2*u*t*p[3]+t*t*p[5],
-  dx=u*(p[2]-p[0])+t*(p[4]-p[2]),dy=u*(p[3]-p[1])+t*(p[5]-p[3]),l=Math.hypot(dx,dy)||1,w=(w0+(w1-w0)*t)/2;
-  a.push([x-dy/l*w,y+dx/l*w]);b.push([x+dy/l*w,y-dx/l*w])}
- g.beginPath();a.concat(b.reverse()).forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.fillStyle=color;g.fill()}
-function grow(g,x,y,a,len,w,d,color){
- const bend=rr(-.7,.7),mx=x+Math.cos(a+bend)*len*.55,my=y+Math.sin(a+bend)*len*.55,
-  a2=a-bend*.4,ex=mx+Math.cos(a2)*len*.5,ey=my+Math.sin(a2)*len*.5;
- taper(g,[x,y,mx,my,ex,ey],w,w*.55,color);
- if(d>0){grow(g,ex,ey,a2+rr(.25,.75),len*.75,w*.55,d-1,color);grow(g,ex,ey,a2-rr(.25,.75),len*.7,w*.5,d-1,color)}}
-
 function paintBackground(){seed=4;bg=mk(W*Q,H*Q);const g=bg.getContext("2d");g.scale(Q,Q);
  const l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,"#020710");l.addColorStop(.45,"#08202a");l.addColorStop(.75,"#07170f");l.addColorStop(1,"#020606");g.fillStyle=l;g.fillRect(0,0,W,H);
  const C=["20,52,82","18,62,58","40,62,28","2,6,10","26,44,76"];
@@ -52,44 +48,79 @@ function paintBackground(){seed=4;bg=mk(W*Q,H*Q);const g=bg.getContext("2d");g.s
  for(let i=0;i<90;i++){const side=rnd()<.5;blob(g,side?rr(-30,W*.16):rr(W*.84,W+30),rr(0,H),rr(20,75),rr(20,60),"1,5,8",rr(.25,.6))}
  for(let i=0;i<260;i++)blob(g,rr(0,W),rr(H*.7,H),rr(6,24),rr(4,14),i%3?"2,9,9":"26,62,52",rr(.2,.5))}
 
+/* ---------- daraxt ---------- */
+let strands=[];
+/* bo‘g‘imsiz, buralib boruvchi va uchi ingichkalashuvchi shox */
+function limb(g,x,y,a,aim,len,w,depth,color,rim){
+ const L=[],R=[],mid=[],N=22,f=rr(5,9),ph=rr(0,TAU),amp=rr(.25,.55);
+ for(let i=0;i<=N;i++){const t=i/N,an=a+(aim-a)*t+Math.sin(t*f+ph)*amp*(.4+t),h=w*Math.pow(1-t,.85)/2+.35;
+  L.push([x-Math.sin(an)*h,y+Math.cos(an)*h]);R.push([x+Math.sin(an)*h,y-Math.cos(an)*h]);mid.push([x,y,an,h]);
+  x+=Math.cos(an)*len/N;y+=Math.sin(an)*len/N}
+ g.beginPath();L.concat(R.slice().reverse()).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.fillStyle=color;g.fill();
+ if(rim&&w>4){g.beginPath();R.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=rim;g.lineWidth=.9;g.stroke()}
+ if(depth>0)for(const[i,s]of[[7,1],[12,-1],[17,1]]){const[px,py,an,h]=mid[i],d=rnd()<.5?s:-s;
+  limb(g,px,py,an+d*rr(.5,1.1),aim+d*rr(.1,.8),len*rr(.42,.6),h*1.3,depth-1,color,rim)}}
 function paintTree(){seed=8;tree=mk(W*Q,H*Q);const g=tree.getContext("2d");g.scale(Q,Q);
- const U=Math.min(W,H*.56,520),cx=W/2,base=H*.45+U*.36;
- const X=v=>cx+v*U,Y=v=>base+v*U;
- blob(g,cx,Y(-.52),U*.36,U*.3,"120,165,100",.55);
- /* toj: akvarel bulutlar va mayda barg dog‘lari */
- const lobes=[[-.3,-.47,.17],[-.19,-.62,.18],[0,-.69,.19],[.2,-.63,.18],[.32,-.49,.16],[.14,-.48,.18],[-.13,-.47,.18]];
- const C=["62,92,136","112,108,160","146,112,152","38,76,94","82,126,156"];
- const dabs=(n,al)=>{for(let i=0;i<n;i++){const[x,y,r]=lobes[i%7],t=rr(0,TAU),q=Math.sqrt(rnd())*r*U;
-   g.fillStyle=`rgba(${C[(rnd()*5)|0]},${rr(al*.4,al)})`;g.beginPath();g.ellipse(X(x)+Math.cos(t)*q,Y(y)+Math.sin(t)*q*.75,rr(1,4.2),rr(.8,2.6),rr(0,3),0,TAU);g.fill()}};
- for(let i=0;i<150;i++){const[x,y,r]=lobes[i%7];blob(g,X(x+rr(-r,r)*.7),Y(y+rr(-r,r)*.5),U*rr(.045,.11),U*rr(.035,.08),C[(rnd()*5)|0],rr(.18,.4))}
- dabs(1700,.65);
- /* shoxlar */
- for(const[x,a,len,w]of[[-.04,-2.75,.19,.055],[-.025,-2.25,.19,.05],[0,-1.75,.18,.045],[.01,-1.3,.18,.045],[.025,-.85,.19,.05],[.04,-.38,.19,.055]])
-  grow(g,X(x),Y(-.29),a,len*U,w*U,3,"rgba(7,24,26,.9)");
- for(let i=0;i<42;i++){const[x,y,r]=lobes[i%7];blob(g,X(x+rr(-r,r)*.7),Y(y+rr(-r,r)*.55),U*rr(.035,.085),U*rr(.025,.06),C[(rnd()*3)|0],rr(.18,.34))}
- dabs(1300,.55);
- /* ildizlar */
- blob(g,cx,Y(.02),U*.3,U*.13,"120,180,60",.4);
- for(const s of[-1,1])for(const[a,len,w]of[[-.08,.17,.05],[.3,.16,.055],[.75,.11,.04],[1.25,.08,.03]])
-  grow(g,X(s*.045),Y(-.015),s>0?a:Math.PI-a,len*U,w*U,3,"rgba(4,18,15,.97)");
- /* tana: o‘ralgan nurli tolalar */
- const body=()=>{g.beginPath();g.moveTo(X(-.13),Y(.035));
-  g.bezierCurveTo(X(-.04),Y(-.02),X(-.05),Y(-.17),X(-.085),Y(-.32));
-  g.lineTo(X(.085),Y(-.32));g.bezierCurveTo(X(.05),Y(-.17),X(.04),Y(-.02),X(.13),Y(.035));
-  g.quadraticCurveTo(cx,Y(-.015),X(-.13),Y(.035));g.closePath()};
- body();g.fillStyle="#102a1a";g.fill();g.save();body();g.clip();
- blob(g,cx,Y(-.11),U*.075,U*.22,"196,230,92",.95);
- for(let i=0;i<150;i++){const k=rr(-1,1),light=Math.abs(k)<.55&&rnd()<.6;
-  taper(g,[X(k*.13),Y(.04),X(k*.01-.055),Y(rr(-.17,-.07)),X(k*.075+.035),Y(rr(-.34,-.24))],U*rr(.002,.008),U*.001,
-   light?`rgba(${rnd()<.3?"244,255,176":"156,206,78"},${rr(.3,.8)})`:`rgba(3,20,14,${rr(.35,.8)})`)}
+ const U=Math.min(W,H*.56,520),cx=W/2,base=H*.45+U*.36,X=v=>cx+v*U,Y=v=>base+v*U;
+ T={U,cx,top:Y(-.54),rx:U*.46,ry:U*.33};
+ blob(g,cx,Y(-.2),U*.52,U*.42,"88,140,70",.42);
+ const lobes=[[-.29,-.45,.18],[-.2,-.61,.17],[0,-.69,.19],[.2,-.62,.17],[.3,-.47,.18],[.1,-.48,.19],[-.11,-.47,.19]];
+ const puff=["36,70,92","66,96,142","112,108,166","150,110,156"].map(c=>[0,1,2].map(()=>{const k=mk(128,128),q=k.getContext("2d");
+   for(let i=0;i<70;i++){const t=rr(0,TAU),d=Math.sqrt(rnd())*48;blob(q,64+Math.cos(t)*d,64+Math.sin(t)*d,rr(5,17),rr(4,13),c,rr(.12,.4))}return k}));
+ const clouds=(n,cols,al,sz,lift)=>{for(let i=0;i<n;i++){const[x,y,r]=lobes[i%7],s=U*sz*rr(.7,1.3);g.globalAlpha=al*rr(.6,1);
+   g.drawImage(puff[cols[(rnd()*cols.length)|0]][(rnd()*3)|0],X(x+rr(-r,r)*.75)-s/2,Y(y-lift+rr(-r,r)*.55)-s*.4,s,s*.8)}g.globalAlpha=1};
+ clouds(90,[0,0,1],.85,.23,0);
+ blob(g,cx,Y(-.5),U*.17,U*.2,"196,226,150",.8);
+ const bark="rgba(5,20,20,.93)";
+ for(const[a,aim,len,w]of[[-2.9,-3.05,.36,.05],[-2.35,-2.75,.34,.05],[-1.85,-2.05,.34,.045],[-1.5,-1.5,.3,.03],[-1.2,-1,.34,.045],[-.75,-.35,.34,.05],[-.25,-.1,.36,.05]])
+  limb(g,X(Math.cos(a)*.035),Y(-.3),a,aim,len*U,w*U,2,bark);
+ clouds(55,[1,2,2],.62,.19,.03);clouds(28,[2,3],.55,.13,.09);
+ for(let i=0;i<1500;i++){const[x,y,r]=lobes[i%7],t=rr(0,TAU),q=Math.sqrt(rnd())*r*1.08*U;
+  g.fillStyle=`rgba(${["176,160,214","196,142,184","128,170,200"][i%3]},${rr(.2,.75)})`;g.beginPath();g.arc(X(x)+Math.cos(t)*q,Y(y)+Math.sin(t)*q*.78,rr(.5,1.7),0,TAU);g.fill()}
+ /* ildizlar: tana ichidan boshlanib, pastga buralib tarqaladi */
+ const root="rgba(22,54,38,.98)",rim="rgba(165,215,110,.4)";
+ for(const s of[-1,1])for(const[x,y,aim,len,w]of[[.04,-.11,.06,.4,.075],[.03,-.09,.42,.34,.07],[.02,-.07,.9,.25,.055],[.008,-.05,1.45,.17,.04]]){
+  const a=Math.PI/2-.35*(1-aim);
+  limb(g,X(s*x),Y(y),s>0?a:Math.PI-a,s>0?aim:Math.PI-aim,len*U,w*U*1.35,2,root,rim)}
+ /* tana: silliq kengayuvchi shakl va o‘ralgan nurli tolalar */
+ const body=()=>{g.beginPath();g.moveTo(X(-.14),Y(.035));
+  g.bezierCurveTo(X(-.045),Y(0),X(-.04),Y(-.16),X(-.09),Y(-.33));
+  g.quadraticCurveTo(cx,Y(-.4),X(.09),Y(-.33));g.bezierCurveTo(X(.04),Y(-.16),X(.045),Y(0),X(.14),Y(.035));
+  g.bezierCurveTo(X(.05),Y(0),X(.025),Y(.09),cx,Y(.04));g.bezierCurveTo(X(-.025),Y(.09),X(-.05),Y(0),X(-.14),Y(.035))};
+ body();g.fillStyle="#123020";g.fill();g.save();body();g.clip();
+ blob(g,cx,Y(-.14),U*.07,U*.22,"200,234,96",.95);
+ strands=[];
+ for(let i=0;i<190;i++){const k=rr(-1,1),m=Math.sin(k*2.6+1.1)*.05,
+   p=[X(k*.14),Y(.06),X(k*.015-.04),Y(-.07),X(m+.035),Y(-.21),X(k*.1),Y(-.37)],light=Math.abs(k)<.65&&rnd()<.55;
+  g.beginPath();g.moveTo(p[0],p[1]);g.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]);
+  g.lineWidth=rr(.5,light?1.8:3);g.strokeStyle=light?`rgba(${rnd()<.3?"248,255,190":"160,208,84"},${rr(.25,.8)})`:`rgba(3,22,16,${rr(.3,.75)})`;g.stroke();
+  if(light&&strands.length<26)strands.push(p)}
  g.restore();
- /* tananing tepa va past choklari yashiriladi */
- for(const x of[-.11,-.075,-.035,0,.035,.075,.11])grow(g,X(x*.7),Y(-.005),Math.PI/2-x*9,.075*U,.04*U,2,"rgba(5,22,16,.96)");
- for(const x of[-.05,0,.05])grow(g,X(x),Y(-.29),-Math.PI/2+x*8,.13*U,.045*U,2,"rgba(8,28,26,.95)");
- for(let i=0;i<14;i++)blob(g,X(rr(-.11,.11)),Y(rr(-.34,-.28)),U*rr(.035,.07),U*rr(.025,.045),i%2?"62,92,136":"38,76,94",rr(.3,.55));
- g.globalCompositeOperation="lighter";blob(g,cx,Y(-.11),U*.11,U*.2,"110,160,40",.3);blob(g,X(.01),Y(-.58),U*.09,U*.1,"140,175,110",.35);
+ g.globalCompositeOperation="lighter";blob(g,cx,Y(-.14),U*.12,U*.2,"100,150,40",.3);
  g.globalCompositeOperation="source-over";
- for(let i=0;i<55;i++){const[x,y,r]=lobes[i%7];blob(g,X(x+rr(-r,r)),Y(y+rr(-r,r)*.7),U*rr(.05,.11),U*rr(.03,.07),i%2?"70,108,146":"30,70,80",rr(.1,.24))}}
+ clouds(14,[0,1],.5,.12,-.19);
+ for(let i=0;i<60;i++)blob(g,X(rr(-.4,.4)),Y(rr(.06,.2)),U*rr(.04,.12),U*rr(.015,.045),i%4?"5,20,20":"40,80,56",rr(.18,.42));
+ /* akvarel yog‘du: kichraytirilgan nusxa ustidan qaytadan chiziladi */
+ const soft=mk(tree.width/7,tree.height/7);soft.getContext("2d").drawImage(tree,0,0,soft.width,soft.height);
+ g.globalCompositeOperation="lighter";g.globalAlpha=.28;g.drawImage(soft,0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation="source-over";
+ wipe=mk(W*Q,H*Q)}
+
+/* ---------- daraxt ichidagi izhorlar ---------- */
+let T,wipe,labels=[],deck=0,nextAt=0;
+function addLabel(t){const d=IZ[(deck*37)%IZ.length],size=rr(13,17),c=mk(10,10),g=c.getContext("2d"),font=`600 ${size}px -apple-system,"Segoe UI",sans-serif`;
+ g.font=font;const w=Math.ceil(g.measureText(d[0]).width)+12,h=Math.ceil(size)+14;
+ for(let n=0;n<120;n++){const a=rr(0,TAU),q=Math.sqrt(rnd()),x=clamp(T.cx+Math.cos(a)*q*T.rx-w/2,6,W-w-6),y=T.top+Math.sin(a)*q*T.ry-h/2;
+  if(labels.some(l=>x<l.x+l.w&&x+w>l.x&&y<l.y+l.h&&y+h>l.y))continue;
+  c.width=w*Q;c.height=h*Q;g.scale(Q,Q);g.font=font;g.textAlign="center";g.textBaseline="middle";
+  g.lineJoin="round";g.lineWidth=3.5;g.strokeStyle="rgba(2,10,18,.8)";g.strokeText(d[0],w/2,h/2);
+  g.shadowColor="rgba(200,230,180,.9)";g.shadowBlur=7;g.fillStyle=["#fff6cf","#ffffff","#d9ffe6","#ffdcf2"][deck%4];g.fillText(d[0],w/2,h/2);
+  labels.push({c,x,y,w,h,d,born:t,life:rr(7,10)});deck++;return}}
+function drawLabels(t,front,spawn){
+ if(spawn&&t>nextAt&&labels.length<24){addLabel(t);nextAt=t+.16}
+ labels=labels.filter(l=>t-l.born<l.life);
+ for(const l of labels){const a=t-l.born;l.a=clamp(Math.min(a/.9,(l.life-a)/.9),0,1)*clamp((l.x+l.w/2-front)/40,0,1);
+  ctx.globalAlpha=l.a*l.a*(3-2*l.a);ctx.drawImage(l.c,l.x,l.y,l.w,l.h)}
+ ctx.globalAlpha=1}
 
 /* ---------- rasm ---------- */
 let photo=null,pw,ph,px,py,P=null;
@@ -105,7 +136,7 @@ function prepare(){
  const as=photo.naturalWidth/photo.naturalHeight;
  pw=Math.min(W*.88,H*.66*as);ph=pw/as;px=(W-pw)/2;py=Math.max(24,(H-ph)*.36);
  $("cap").style.top=Math.min(py+ph+14,H-110)+"px";
- let step=2.5,gw=Math.round(pw*Q/step),gh=Math.round(ph*Q/step);
+ let gw=Math.round(pw*PQ/2.5),gh=Math.round(ph*PQ/2.5);
  const k=Math.sqrt(Math.max(1,gw*gh/52000));gw=Math.round(gw/k);gh=Math.round(gh/k);
  const c=mk(gw,gh),g=c.getContext("2d");g.drawImage(photo,0,0,gw,gh);
  const d=g.getImageData(0,0,gw,gh).data;
@@ -118,59 +149,77 @@ function prepare(){
   const q=f.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,"#000");q.addColorStop(1,"rgba(0,0,0,0)");f.fillStyle=q;f.fillRect(rx,ry,rw,rh)}
  const td=tree.getContext("2d").getImageData(0,0,tree.width,tree.height).data,src=[];
  let minx=1e9,maxx=0;
- for(let y=0;y<tree.height;y+=3)for(let x=0;x<tree.width;x+=3){const i=(y*tree.width+x)*4;
-  if(td[i+3]>90){src.push([x/Q,y/Q,td[i],td[i+1],td[i+2]]);minx=Math.min(minx,x/Q);maxx=Math.max(maxx,x/Q)}}
+ for(let cy=0;cy<H;cy+=2)for(let cx=0;cx<W;cx+=2){const x=Math.round(cx*Q),y=Math.round(cy*Q),i=(y*tree.width+x)*4;
+  if(td[i+3]>110){src.push([cx,cy,td[i],td[i+1],td[i+2]]);minx=Math.min(minx,cx);maxx=Math.max(maxx,cx)}}
  seed=55;const n=gw*gh,F=15,A=new Float32Array(n*F);
  for(let i=0;i<n;i++){const s=src[(rnd()*src.length)|0],gx=i%gw,gy=(i/gw)|0,j=i*4;
   const dx=px+(gx+.5)/gw*pw,dy=py+(gy+.5)/gh*ph;
   const edge=Math.min(gx/gw,1-(gx+1)/gw,gy/gh,1-(gy+1)/gh);
   A.set([s[0],s[1],Math.max(s[0],dx)+rr(.05,.55)*W,(s[1]+dy)/2+rr(-.2,.14)*H,dx,dy,
-   (s[0]-minx)/(maxx-minx)*4+rr(0,1.1),rr(5,7),s[2],s[3],s[4],d[j],d[j+1],d[j+2],clamp(edge/.09,0,1)],i*F)}
+   (s[0]-minx)/(maxx-minx)*5+rr(0,.35),rr(5.5,7.5),s[2],s[3],s[4],d[j],d[j+1],d[j+2],clamp(edge/.09,0,1)],i*F)}
  P={A,n,F,fin,minx,maxx}}
 
 /* ---------- animatsiya ---------- */
-let start=0,state="idle";
-const HOLD=4.5,END=HOLD+12.5;
-const motes=Array.from({length:70},()=>[Math.random(),Math.random(),Math.random()*TAU,.6+Math.random()*1.4]);
+let start=0,state="idle",tt;
+const HOLD=18,END=HOLD+15;
+const motes=Array.from({length:80},()=>[Math.random(),Math.random(),Math.random()*TAU,.6+Math.random()*1.6]);
+const smooth=v=>{v=clamp(v,0,1);return v*v*v*(v*(v*6-15)+10)};
+function alive(t,a){const{U,cx,top}=T;ctx.globalCompositeOperation="lighter";
+ const b=.5+.5*Math.sin(t*1.3);
+ ctx.globalAlpha=a*(.25+.3*b);blob(ctx,cx,H*.45+U*.22,U*.15,U*.24,"120,180,50",.55);
+ ctx.globalAlpha=a*.45;ctx.strokeStyle="#eaffb4";ctx.lineWidth=.9;ctx.lineCap="round";ctx.setLineDash([7,77]);
+ strands.forEach((p,i)=>{ctx.lineDashOffset=-t*30-i*23;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]);ctx.stroke()});
+ ctx.setLineDash([]);ctx.globalCompositeOperation="source-over";
+ /* to‘kilayotgan gulbarglar */
+ ctx.fillStyle="#cbb2e6";for(let i=0;i<34;i++){const k=(t*(.025+i%5*.006)+i*.173)%1;
+  ctx.globalAlpha=a*Math.sin(k*Math.PI)*.75;ctx.beginPath();
+  ctx.ellipse(cx+Math.sin(i*12.9)*U*.45+Math.sin(t*.8+i)*14,top+k*U*.62,2.4,1.3,t+i,0,TAU);ctx.fill()}
+ ctx.globalAlpha=1}
 function frame(now){
- const t=now/1000,T=state==="play"?(now-start)/1000:0,D=T-HOLD;
+ const t=now/1000,el=state==="play"?(now-start)/1000:0,D=el-HOLD;
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0);ctx.setTransform(Q,0,0,Q,0,0);
- for(let i=0;i<3;i++){ctx.globalAlpha=.5;ctx.drawImage(mist,Math.sin(t*.07+i*2.1)*W*.35-W*.2,H*(.14+i*.25),W*1.4,H*.26)}
+ for(let i=0;i<3;i++){ctx.globalAlpha=.55;ctx.drawImage(mist,Math.sin(t*.07+i*2.1)*W*.35-W*.2,H*(.14+i*.25),W*1.4,H*.26)}
  ctx.globalAlpha=1;
- const intro=state==="play"?clamp(T/2.2,0,1):.3;
- if(D<=0){ctx.globalAlpha=intro;ctx.drawImage(tree,0,0,W,H);ctx.globalAlpha=1}
+ const intro=state==="play"?.4+.6*smooth(el/3):.4;
+ if(D<=0){ctx.globalAlpha=intro;ctx.drawImage(tree,0,0,W,H);ctx.globalAlpha=1;alive(t,intro);
+  if(state==="play"){drawLabels(t,-99,el>1.5);$("count").style.opacity=el>2?1:0;$("skip").classList.toggle("off",el<6)}}
  else{const{A,n,F,fin,minx,maxx}=P;
-  /* hali sochilmagan qism: notekis chegara o‘ngga siljiydi */
-  const front=minx+(D-.55)/4*(maxx-minx);
-  if(front<maxx+30){ctx.save();ctx.beginPath();ctx.moveTo(W,0);
-   for(let y=0;y<=H;y+=12)ctx.lineTo(front+Math.sin(y*.11)*7+Math.sin(y*.037+t)*11,y);
-   ctx.lineTo(W,H);ctx.closePath();ctx.clip();ctx.drawImage(tree,0,0,W,H);ctx.restore()}
-  const show=clamp((D-11)/1.5,0,1);
+  $("skip").classList.add("off");$("count").style.opacity=0;$("toast").style.opacity=0;
+  const front=minx+(D-.2)/5*(maxx-minx);
+  if(front<maxx+60){const w=wipe.getContext("2d");w.setTransform(1,0,0,1,0,0);w.clearRect(0,0,wipe.width,wipe.height);
+   w.globalCompositeOperation="source-over";w.drawImage(tree,0,0);w.globalCompositeOperation="destination-out";
+   const g=w.createLinearGradient((front-35)*Q,0,(front+35)*Q,0);g.addColorStop(0,"#000");g.addColorStop(1,"rgba(0,0,0,0)");
+   w.fillStyle=g;w.fillRect(0,0,wipe.width,wipe.height);ctx.drawImage(wipe,0,0,W,H);drawLabels(t,front,false)}
+  const show=smooth((D-11.5)/3);
   if(show<1){img32.fill(0);const bw=buf.width,bh=buf.height;
    for(let i=0;i<n;i++){const o=i*F,q=(D-A[o+6])/A[o+7];if(q<=0)continue;
-    const p=q>=1?1:q*q*(3-2*q),u=1-p,w=Math.sin(p*Math.PI);
-    const x=((u*u*A[o]+2*u*p*A[o+2]+p*p*A[o+4]+Math.sin(t*2+i)*7*w)*Q)|0,
-          y=((u*u*A[o+1]+2*u*p*A[o+3]+p*p*A[o+5]+Math.cos(t*1.7+i*1.3)*9*w)*Q)|0;
-    if(x<1||y<1||x>=bw-1||y>=bh-1)continue;
-    const m=p*p,a=(255*(1-(1-A[o+14])*m))|0,
+    const p=smooth(q),u=1-p,w=Math.sin(p*Math.PI);
+    const x=((u*u*A[o]+2*u*p*A[o+2]+p*p*A[o+4]+Math.sin(t*1.3+i)*6*w+Math.sin(p*7+A[o+1]*.03)*16*w)*PQ)|0,
+          y=((u*u*A[o+1]+2*u*p*A[o+3]+p*p*A[o+5]+Math.cos(t*1.1+i*1.3)*7*w)*PQ)|0;
+    if(x<1||y<1||x>=bw-3||y>=bh-3)continue;
+    const m=p*p,a=(255*(1-(1-A[o+14])*m)*Math.min(1,q*9))|0,
      c=(a<<24)|((A[o+10]+(A[o+13]-A[o+10])*m)<<16)|((A[o+9]+(A[o+12]-A[o+9])*m)<<8)|(A[o+8]+(A[o+11]-A[o+8])*m);
     const k=y*bw+x;img32[k]=c;img32[k+1]=c;img32[k+bw]=c;img32[k+bw+1]=c;
     if(p>.8){img32[k-1]=c;img32[k-bw]=c;img32[k+2]=c;img32[k+bw*2]=c;img32[k+bw+2]=c;img32[k+bw*2+1]=c}}
    bctx.putImageData(data,0,0);ctx.globalAlpha=1-show*show;ctx.drawImage(buf,0,0,W,H)}
   if(show>0){ctx.globalAlpha=show;ctx.drawImage(fin,px,py,pw,ph)}
   ctx.globalAlpha=1;
-  if(D>11){$("cap").classList.add("on");$("again").classList.toggle("off",T<END)}}
- ctx.fillStyle="#cde9b8";
- for(const m of motes){ctx.globalAlpha=.15+.35*Math.abs(Math.sin(t*m[3]*.5+m[2]));
-  ctx.fillRect((m[0]*W+Math.sin(t*.2+m[2])*20+W)%W,((m[1]*H-t*m[3]*4)%H+H)%H,m[3],m[3])}
+  if(D>12.5){$("cap").classList.add("on");$("again").classList.toggle("off",el<END)}}
+ ctx.fillStyle="#d8f2b8";
+ for(const m of motes){ctx.globalAlpha=.15+.45*Math.abs(Math.sin(t*m[3]*.5+m[2]));ctx.beginPath();
+  ctx.arc((m[0]*W+Math.sin(t*.2+m[2])*20+W)%W,((m[1]*H-t*m[3]*4)%H+H)%H,m[3]*.6,0,TAU);ctx.fill()}
  ctx.globalAlpha=1;
  requestAnimationFrame(frame)}
 
+cv.addEventListener("pointerdown",e=>{const l=labels.find(l=>l.a>.3&&e.clientX>l.x&&e.clientX<l.x+l.w&&e.clientY>l.y-8&&e.clientY<l.y+l.h);
+ if(!l)return;const b=$("toast");b.textContent=l.d[1]+" · "+l.d[2];b.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>b.style.opacity=0,3000)});
+$("skip").onclick=()=>{start=performance.now()-HOLD*1000};
+
 function setup(){W=innerWidth;H=innerHeight;cv.width=W*Q;cv.height=H*Q;cv.style.height=H+"px";
- buf=mk(W*Q,H*Q);bctx=buf.getContext("2d");data=bctx.createImageData(buf.width,buf.height);img32=new Uint32Array(data.data.buffer);
+ buf=mk(W*PQ,H*PQ);bctx=buf.getContext("2d");data=bctx.createImageData(buf.width,buf.height);img32=new Uint32Array(data.data.buffer);
  mist=mk(256,64);blob(mist.getContext("2d"),128,32,128,32,"60,108,118",.28);
  paintBackground();paintTree()}
-function reset(){state="idle";P=null;$("cap").classList.remove("on");$("again").classList.add("off");$("open").classList.remove("off")}
+function reset(){labels=[];$("skip").classList.add("off");$("count").style.opacity=0;state="idle";P=null;$("cap").classList.remove("on");$("again").classList.add("off");$("open").classList.remove("off")}
 function play(){try{prepare()}catch(e){photo=null;$("open").textContent="Rasmni tanlash";return}
  state="play";start=performance.now();$("open").classList.add("off")}
 $("open").onclick=()=>{if(photo)play();else $("file").click()};
