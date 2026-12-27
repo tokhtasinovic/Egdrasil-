@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Vaqt Daraxti</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 42%, #082419 0%, #03110b 48%, #010504 100%);
+      color: #e9fff4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Kirish ekrani: Ochish tugmasi */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 12;
+      pointer-events: auto;
+      transition: opacity 0.85s ease, transform 0.85s ease;
+    }
+    .intro-overlay.hidden {
+      opacity: 0;
+      transform: scale(1.12);
+      pointer-events: none;
+    }
+
+    .open-orb {
+      position: relative;
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .open-orb::before {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(38, 224, 146, 0.24) 0%, rgba(235, 194, 86, 0.12) 45%, rgba(0, 0, 0, 0) 72%);
+      animation: orbBreath 3.2s ease-in-out infinite;
+    }
+    .open-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      border-top-color: rgba(110, 252, 186, 0.88);
+      border-right-color: rgba(246, 210, 110, 0.72);
+      border-bottom-color: rgba(22, 186, 116, 0.32);
+      animation: ringSpin 7s linear infinite;
+    }
+    .open-ring.inner {
+      inset: 9px;
+      border-top-color: rgba(246, 210, 110, 0.68);
+      border-left-color: rgba(88, 240, 174, 0.55);
+      border-right-color: transparent;
+      border-bottom-color: transparent;
+      animation: ringSpinRev 10s linear infinite;
+    }
+    .open-btn {
+      position: relative;
+      z-index: 2;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      border: 1px solid rgba(154, 255, 206, 0.38);
+      background: radial-gradient(circle at 38% 30%, rgba(28, 128, 86, 0.52) 0%, rgba(7, 36, 24, 0.76) 72%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #f4fffa;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      letter-spacing: 1.2px;
+      cursor: pointer;
+      box-shadow:
+        0 0 32px rgba(28, 214, 134, 0.28),
+        inset 0 0 18px rgba(248, 216, 126, 0.16);
+      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .open-btn:active {
+      transform: scale(0.94);
+      border-color: rgba(248, 216, 126, 0.72);
+      box-shadow: 0 0 42px rgba(248, 216, 126, 0.4);
+    }
+
+    @keyframes orbBreath {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    @keyframes ringSpin { to { transform: rotate(360deg); } }
+    @keyframes ringSpinRev { to { transform: rotate(-360deg); } }
+
+    /* Pastki sokin yozuvlar va tugmalar */
+    .bottom-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 20px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Tanlangan shoxdagi izhor ko'rinishi */
+    .phrase-toast {
+      max-width: 340px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(5, 26, 18, 0.76);
+      border: 1px solid rgba(132, 248, 194, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #effff7;
+      font-size: 13px;
+      line-height: 1.35;
+      margin-bottom: 10px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .phrase-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .phrase-toast span {
+      color: rgba(248, 214, 122, 0.88);
+      font-size: 11.5px;
+      margin-left: 6px;
+    }
+
+    /* Rasm ochilganda pastdagi ism */
+    .name-reveal {
+      margin-bottom: 12px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.85s ease, transform 0.85s ease;
+      max-height: 0;
+      overflow: hidden;
+    }
+    .name-reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+      max-height: 110px;
+    }
+    .reveal-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 8vw, 42px);
+      font-weight: 400;
+      letter-spacing: 1.4px;
+      color: #f6fffb;
+      text-shadow: 0 0 26px rgba(68, 238, 162, 0.38), 0 0 10px rgba(246, 210, 110, 0.22);
+      line-height: 1.15;
+    }
+    .reveal-line {
+      width: 58px;
+      height: 1px;
+      margin: 8px auto 7px;
+      background: linear-gradient(90deg, transparent, rgba(246, 210, 110, 0.78), rgba(112, 250, 186, 0.65), transparent);
+    }
+    .reveal-sub {
+      font-size: clamp(12.5px, 3.3vw, 14px);
+      font-weight: 300;
+      letter-spacing: 0.35px;
+      color: rgba(218, 248, 234, 0.78);
+    }
+
+    .tree-stats {
+      font-size: 11.5px;
+      letter-spacing: 0.4px;
+      color: rgba(162, 236, 202, 0.56);
+      margin-bottom: 8px;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+      height: 16px;
+    }
+    .tree-stats.visible { opacity: 1; }
+
+    .controls {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      padding: 6px 2px 2px;
+    }
+    .controls.visible { opacity: 1; }
+
+    .btn {
+      background: none;
+      border: none;
+      color: rgba(196, 238, 218, 0.64);
+      font-size: 12.5px;
+      font-family: inherit;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 2px;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .btn.active, .btn:active {
+      color: #f6fffb;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="intro-overlay" id="introOverlay">
+    <div class="open-orb">
+      <div class="open-ring"></div>
+      <div class="open-ring inner"></div>
+      <button class="open-btn" id="btnOpen" type="button">Ochish</button>
+    </div>
+  </div>
+
+  <div class="bottom-wrap">
+    <div class="phrase-toast" id="phraseToast"></div>
+
+    <div class="name-reveal" id="nameReveal">
+      <div class="reveal-title" id="revealTitle"></div>
+      <div class="reveal-line"></div>
+      <div class="reveal-sub" id="revealSub"></div>
+    </div>
+
+    <div class="tree-stats" id="treeStats"></div>
+
+    <div class="controls" id="controls">
+      <button class="btn" id="btnZoom" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        Yaqindan
+      </button>
+      <button class="btn" id="btnTree" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c-3 0-6-2.5-6-6 2.5 0 4.5 1.2 6 3 1.5-1.8 3.5-3 6-3 0 3.5-3 6-6 6z"/><path d="M7 21c2-1.2 3.5-1.8 5-1.8s3 .6 5 1.8"/></svg>
+        Daraxt
+      </button>
+      <button class="btn" id="btnPhoto" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-2-2-5 4"/></svg>
+        Rasm
+      </button>
+      <button class="btn" id="btnReplay" type="button">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Qayta
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SOZLAMALAR — yangi rasm nomi va ismni shu yerdan almashtiring
+    // =========================================================================
+    const CONFIG = {
+      ISM: "Odi",
+      QISQA_YOZUV: "Minglab tillarda — bitta tuyg‘u",
+      OCHISH_TUGMA: "Ochish",
+      RASM: "rasm.jpg",    // GitHub'ga yuklagan yangi rasm nomi
+      RASM_BURISH: 0       // Agar rasm yonbosh chiqsa: 90, -90 yoki 180
+    };
+
+    // 53 xil tildagi sevgi izhorlari (daraxt bo'ylab minglab marta takrorlanadi)
+    const PHRASES = [
+      ["Men seni sevaman", "O‘zbekcha"],
+      ["I love you", "Inglizcha"],
+      ["Je t'aime", "Fransuzcha"],
+      ["Seni seviyorum", "Turkcha"],
+      ["Ti amo", "Italyancha"],
+      ["Te amo", "Ispancha"],
+      ["Ich liebe dich", "Nemischa"],
+      ["Я тебя люблю", "Ruscha"],
+      ["愛してる", "Yaponcha"],
+      ["사랑해", "Koreyscha"],
+      ["أحبك", "Arabcha"],
+      ["Eu te amo", "Portugalcha"],
+      ["Σ' αγαπώ", "Yunoncha"],
+      ["Ik hou van jou", "Gollandcha"],
+      ["我爱你", "Xitoycha"],
+      ["मैं तुमसे प्यार करता हूँ", "Hindcha"],
+      ["دوستت دارم", "Forscha"],
+      ["Мен сені сүйемін", "Qozoqcha"],
+      ["Мен сени сүйөм", "Qirg‘izcha"],
+      ["Mən səni sevirəm", "Ozarbayjoncha"],
+      ["Ман туро дӯст медорам", "Tojikcha"],
+      ["Men seni söýýärin", "Turkmancha"],
+      ["مەن سېنى ياخشى كۆرىمەن", "Uyg‘urcha"],
+      ["Kocham cię", "Polyakcha"],
+      ["Jag älskar dig", "Shvedcha"],
+      ["Jeg elsker deg", "Norvegcha"],
+      ["Minä rakastan sinua", "Fincha"],
+      ["Miluji tě", "Chexcha"],
+      ["Я тебе кохаю", "Ukraincha"],
+      ["Te iubesc", "Rumuncha"],
+      ["Szeretlek", "Vengercha"],
+      ["Обичам те", "Bolgarcha"],
+      ["Volim te", "Xorvatcha"],
+      ["ฉันรักคุณ", "Taycha"],
+      ["Anh yêu em", "Vyetnamcha"],
+      ["Aku cinta kamu", "Indonezcha"],
+      ["Saya cinta padamu", "Malaycha"],
+      ["Nakupenda", "Suaxili"],
+      ["მიყვარხარ", "Gruzincha"],
+      ["Ես քեզ սիրում եմ", "Armancha"],
+      ["אני אוהב אותך", "Ibroniycha"],
+      ["Ég elska þig", "Islandcha"],
+      ["Mahal kita", "Filippincha"],
+      ["Të dua", "Albancha"],
+      ["T'estimo", "Katalancha"],
+      ["Mi amas vin", "Esperanto"],
+      ["Aloha wau iā ʻoe", "Gavayicha"],
+      ["Aš tave myliu", "Litvacha"],
+      ["Es tevi mīlu", "Latishcha"],
+      ["Ľúbim ťa", "Slovakcha"],
+      ["Ljubim te", "Slovencha"],
+      ["Jeg elsker dig", "Daniyacha"],
+      ["Те сакам", "Makedoncha"]
+    ];
+
+    // DOM elementlari
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const introOverlay = document.getElementById("introOverlay");
+    const btnOpen = document.getElementById("btnOpen");
+    const controls = document.getElementById("controls");
+    const btnZoom = document.getElementById("btnZoom");
+    const btnTree = document.getElementById("btnTree");
+    const btnPhoto = document.getElementById("btnPhoto");
+    const btnReplay = document.getElementById("btnReplay");
+    const treeStats = document.getElementById("treeStats");
+    const phraseToast = document.getElementById("phraseToast");
+    const nameReveal = document.getElementById("nameReveal");
+    const revealTitle = document.getElementById("revealTitle");
+    const revealSub = document.getElementById("revealSub");
+
+    document.title = CONFIG.ISM ? `Vaqt Daraxti — ${CONFIG.ISM}` : "Vaqt Daraxti";
+    btnOpen.textContent = CONFIG.OCHISH_TUGMA;
+    revealTitle.textContent = CONFIG.ISM;
+    revealSub.textContent = CONFIG.QISQA_YOZUV;
+
+    // Yordamchi funksiyalar
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function evalCubic(b, t) {
+      const mt = 1 - t;
+      const mt2 = mt * mt, mt3 = mt2 * mt;
+      const t2 = t * t, t3 = t2 * t;
+      return {
+        x: mt3 * b.x0 + 3 * mt2 * t * b.x1 + 3 * mt * t2 * b.x2 + t3 * b.x3,
+        y: mt3 * b.y0 + 3 * mt2 * t * b.y1 + 3 * mt * t2 * b.y2 + t3 * b.y3
+      };
+    }
+
+    function evalCubicTan(b, t) {
+      const mt = 1 - t;
+      const dx = 3 * mt * mt * (b.x1 - b.x0) + 6 * mt * t * (b.x2 - b.x1) + 3 * t * t * (b.x3 - b.x2);
+      const dy = 3 * mt * mt * (b.y1 - b.y0) + 6 * mt * t * (b.y2 - b.y1) + 3 * t * t * (b.y3 - b.y2);
+      return { dx, dy };
+    }
+
+    function sampleArcTable(b, steps = 32) {
+      const pts = [];
+      let total = 0;
+      let prev = evalCubic(b, 0);
+      pts.push({ t: 0, s: 0, x: prev.x, y: prev.y });
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const p = evalCubic(b, t);
+        total += Math.hypot(p.x - prev.x, p.y - prev.y);
+        pts.push({ t, s: total, x: p.x, y: p.y });
+        prev = p;
+      }
+      b.pts = pts;
+      b.len = total;
+    }
+
+    function tAtArcLen(b, dist) {
+      const pts = b.pts;
+      if (dist <= 0) return 0;
+      if (dist >= b.len) return 1;
+      let lo = 0, hi = pts.length - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (pts[mid].s < dist) lo = mid;
+        else hi = mid;
+      }
+      const span = Math.max(0.0001, pts[hi].s - pts[lo].s);
+      return lerp(pts[lo].t, pts[hi].t, (dist - pts[lo].s) / span);
+    }
+
+    // Mantiqiy o'lchamlar (chap/o'ng yuqori aniqlikdagi kesh)
+    const BASE_W = 580;
+    const BASE_H = 740;
+    const BUF_SCALE = 2.2;
+    const BUF_W = Math.round(BASE_W * BUF_SCALE);
+    const BUF_H = Math.round(BASE_H * BUF_SCALE);
+    const PIVOT_Y = 34;
+
+    const leftTreeCanvas = document.createElement("canvas");
+    leftTreeCanvas.width = BUF_W;
+    leftTreeCanvas.height = BUF_H;
+    const lctx = leftTreeCanvas.getContext("2d");
+
+    const rightTreeCanvas = document.createElement("canvas");
+    rightTreeCanvas.width = BUF_W;
+    rightTreeCanvas.height = BUF_H;
+    const rctx = rightTreeCanvas.getContext("2d");
+
+    let W = 0, H = 0, dpr = 1;
+    let artScale = 1, artCX = 0, artCY = 0;
+
+    // Holatlar: 'intro' | 'growing' | 'tree' | 'revealing' | 'photo' | 'closing'
+    let stage = "intro";
+    let stageTime = 0;
+    let totalTime = 0;
+    let lastTs = 0;
+    let partAmount = 0;   // 0 = yopiq daraxt, 1 = ochilgan rasm
+    let portalAlpha = 0;
+    let swayBoost = 0;
+
+    // Kamera (pinch-to-zoom + drag + tugma)
+    let zoom = 1, targetZoom = 1;
+    let panX = 0, panY = 0, targetPanX = 0, targetPanY = 0;
+    let zoomedFlag = false;
+    const activePointers = new Map();
+    let pinchStartDist = 0, pinchStartZoom = 1, pinchMidX = 0, pinchMidY = 0;
+    let dragBaseX = 0, dragBaseY = 0, downX = 0, downY = 0, lastTap = 0;
+
+    // Taymerlar
+    let timers = [];
+    let toastTimer = null;
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+    function schedule(fn, ms) {
+      timers.push(setTimeout(fn, ms));
+    }
+
+    // Daraxt ma'lumotlari
+    let allBranches = [];
+    let growComets = [];
+    let pulseSparks = [];
+    let phraseSpots = [];
+    let totalPhrases = 0;
+
+    // Rasm holati
+    let photoImg = null;
+    let photoLoaded = false;
+    let photoFailed = false;
+
+    // Fon uchqunlari
+    const dust = Array.from({ length: 48 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.7 + Math.random() * 1.9,
+      vy: 0.008 + Math.random() * 0.022,
+      drift: (Math.random() - 0.5) * 0.012,
+      phase: Math.random() * Math.PI * 2,
+      gold: Math.random() > 0.62
+    }));
+
+    // Portal atrofida aylanadigan kichik uchqunlar
+    const rimOrbs = Array.from({ length: 24 }, (_, i) => ({
+      angle: (i / 24) * Math.PI * 2,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.35 + Math.random() * 0.4),
+      radiusOff: (Math.random() - 0.5) * 14,
+      size: 1.0 + Math.random() * 1.8,
+      gold: i % 3 === 0
+    }));
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      artScale = Math.min((W * 1.04) / BASE_W, (H * 0.78) / 680);
+      artCX = W / 2;
+      artCY = H * 0.445;
+      clampPan();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function clampPan() {
+      const maxX = Math.max(0, (W * 0.48) * (targetZoom - 1));
+      const maxY = Math.max(0, (H * 0.42) * (targetZoom - 1));
+      targetPanX = clamp(targetPanX, -maxX, maxX);
+      targetPanY = clamp(targetPanY, -maxY, maxY);
+    }
+
+    // ---------------------------------------------------------
+    // 1. YGGDRASIL SHOXLARINI QURISH (minglab izhor uchun zich tarmoq)
+    // ---------------------------------------------------------
+    function buildTreeGeometry() {
+      const rnd = mulberry32(20261227);
+      allBranches = [];
+
+      const addBranch = (side, tier, x0, y0, x1, y1, x2, y2, x3, y3, depth) => {
+        const b = { side, tier, x0, y0, x1, y1, x2, y2, x3, y3, depth, goldBias: rnd() };
+        sampleArcTable(b, tier === 3 ? 22 : 30);
+        allBranches.push(b);
+        return b;
+      };
+
+      [-1, 1].forEach((side) => {
+        // 1) Markaziy o'ralgan tana tolalari (har tomonda 14 ta)
+        for (let i = 0; i < 14; i++) {
+          const f = i / 13;
+          const baseX = side * (3 + f * 30 + (rnd() - 0.5) * 6);
+          const waistX = side * (4 + f * 20 + Math.sin(i * 1.3) * 8);
+          const midSwing = side * (f * 26 - 6) + (rnd() - 0.5) * 18;
+          const topX = side * (5 + f * 44 + (rnd() - 0.5) * 8);
+          addBranch(
+            side, 0,
+            baseX, 82 + rnd() * 14,
+            midSwing, 38 + rnd() * 16,
+            waistX, -4 + rnd() * 16,
+            topX, -58 - rnd() * 20,
+            0.3 + rnd() * 0.7
+          );
+        }
+
+        // 2) Asosiy keng yoyilgan shoxlar (har tomonda 16 ta)
+        const primaries = [];
+        for (let i = 0; i < 16; i++) {
+          const f = i / 15; // 0 = ichki baland shox, 1 = tashqi keng qulochli shox
+          const sx = side * (3 + f * 36 + (rnd() - 0.5) * 5);
+          const sy = -36 - (1 - f) * 24 + (rnd() - 0.5) * 12;
+
+          // Yggdrasil gumbaz shakli
+          const spread = 24 + Math.pow(f, 0.86) * 228 + (rnd() - 0.5) * 14;
+          const crownY = -282 + Math.pow(f, 1.48) * 142 + (rnd() - 0.5) * 18;
+
+          const c1x = side * (16 + spread * (0.28 + rnd() * 0.14));
+          const c1y = sy - 66 - (1 - f) * 44 + (rnd() - 0.5) * 18;
+          const c2x = side * (spread * (0.68 + rnd() * 0.22));
+          const c2y = crownY - 26 + f * 42 + (rnd() - 0.5) * 20;
+
+          const pb = addBranch(side, 1, sx, sy, c1x, c1y, c2x, c2y, side * spread, crownY, 0.45 + (1 - f) * 0.45);
+          primaries.push(pb);
+
+          // 3) Har bir asosiy shoxdan ajraluvchi o'rta shoxchalar (2 ta)
+          for (let k = 0; k < 2; k++) {
+            const st = 0.26 + k * 0.28 + rnd() * 0.12;
+            const origin = evalCubic(pb, st);
+            const ex = origin.x + side * (20 + rnd() * 48) * (0.55 + f * 0.65);
+            const ey = origin.y - (32 + rnd() * 68) * (1 - f * 0.35);
+            const sb = addBranch(
+              side, 2,
+              origin.x, origin.y,
+              origin.x + side * (12 + rnd() * 20), origin.y - (22 + rnd() * 26),
+              ex - side * (8 + rnd() * 14), ey + (14 + rnd() * 22),
+              ex, ey,
+              0.25 + rnd() * 0.6
+            );
+
+            // 4) Yupqa uchki shox tolalari (har o'rta shoxchadan 1–2 ta)
+            const subCount = rnd() > 0.35 ? 2 : 1;
+            for (let m = 0; m < subCount; m++) {
+              const tt = 0.35 + m * 0.32 + rnd() * 0.15;
+              const o2 = evalCubic(sb, tt);
+              const tx = clamp(o2.x + side * (12 + rnd() * 38) * (m === 0 ? 0.8 : -0.35), side === -1 ? -265 : 6, side === -1 ? -6 : 265);
+              const ty = clamp(o2.y - (18 + rnd() * 44), -318, -95);
+              addBranch(
+                side, 3,
+                o2.x, o2.y,
+                o2.x + (tx - o2.x) * 0.35, o2.y - 16 - rnd() * 16,
+                o2.x + (tx - o2.x) * 0.72, ty + 10 + rnd() * 12,
+                tx, ty,
+                0.15 + rnd() * 0.55
+              );
+            }
+          }
+        }
+
+        // Gumbaz ustki qismidagi nozik tashqi tola yoylar
+        for (let i = 0; i < 16; i++) {
+          const pb = primaries[i];
+          const origin = evalCubic(pb, 0.52 + rnd() * 0.22);
+          const f = i / 15;
+          const droop = f > 0.55 ? 24 + rnd() * 28 : -16 - rnd() * 22;
+          const tx = clamp(origin.x + side * (22 + rnd() * 38), side === -1 ? -268 : 10, side === -1 ? -10 : 268);
+          const ty = clamp(origin.y + droop, -310, -85);
+          addBranch(
+            side, 3,
+            origin.x, origin.y,
+            origin.x + side * 14, origin.y - 18,
+            tx - side * 8, ty - (droop > 0 ? 18 : -8),
+            tx, ty,
+            0.2 + rnd() * 0.55
+          );
+        }
+
+        // 5) Chuqur va keng yoyilgan ildizlar tizimi (har tomonda 20 ta)
+        for (let i = 0; i < 20; i++) {
+          const f = i / 19;
+          const sx = side * (3 + f * 30 + (rnd() - 0.5) * 5);
+          const sy = 64 + f * 18 + (rnd() - 0.5) * 8;
+          const spread = 16 + Math.pow(f, 0.9) * 228 + (rnd() - 0.5) * 18;
+          const endY = 278 - Math.pow(f, 1.55) * 96 + (rnd() - 0.5) * 22;
+          const c1x = side * (12 + spread * 0.28 + (rnd() - 0.5) * 14);
+          const c1y = sy + 64 + (rnd() - 0.5) * 18;
+          const c2x = side * (spread * 0.72 + (rnd() - 0.5) * 18);
+          const c2y = endY - 38 + (rnd() - 0.5) * 22;
+
+          const rb = addBranch(side, 4, sx, sy, c1x, c1y, c2x, c2y, side * spread, endY, 0.22 + (1 - f) * 0.58);
+
+          // Ildiz shoxchalari
+          if (i % 2 === 0) {
+            const origin = evalCubic(rb, 0.44 + rnd() * 0.22);
+            const ex = clamp(origin.x + side * (16 + rnd() * 44), side === -1 ? -260 : 8, side === -1 ? -8 : 260);
+            const ey = clamp(origin.y + 38 + rnd() * 48, 150, 298);
+            addBranch(side, 3, origin.x, origin.y, origin.x + side * 10, origin.y + 20, ex - side * 10, ey - 16, ex, ey, 0.16 + rnd() * 0.42);
+          }
+        }
+      });
+
+      // Jonli o'sish kometalari va doimiy oquvchi oltin-yashil nurlar
+      growComets = allBranches.map((b, i) => ({
+        b,
+        delay: b.tier === 0 ? 0.0 : (b.tier === 1 || b.tier === 4 ? 0.18 + (i % 10) * 0.035 : 0.36 + (i % 14) * 0.025),
+        dur: b.tier === 0 ? 0.42 : 0.52,
+        gold: b.goldBias > 0.56
+      }));
+
+      pulseSparks = Array.from({ length: 76 }, (_, i) => ({
+        b: allBranches[i % allBranches.length],
+        t: rnd(),
+        speed: 0.10 + rnd() * 0.24,
+        gold: i % 3 === 0,
+        size: 1.3 + rnd() * 1.9
+      }));
+    }
+
+    // ---------------------------------------------------------
+    // 2. DARAXTNI IKKI (CHAP VA O'NG) YUQORI ANIQLIKDAGI BUFERGA CHIZISH
+    // ---------------------------------------------------------
+    function strokeBranchColor(b) {
+      if (b.goldBias > 0.72) return `rgba(246, 208, 108, ${0.16 + b.depth * 0.26})`;
+      if (b.tier === 0) return `rgba(74, 240, 168, ${0.22 + b.depth * 0.26})`;
+      if (b.tier === 1) return `rgba(38, 214, 134, ${0.18 + b.depth * 0.24})`;
+      if (b.tier === 4) return `rgba(28, 178, 112, ${0.14 + b.depth * 0.22})`;
+      return `rgba(42, 208, 136, ${0.11 + b.depth * 0.18})`;
+    }
+
+    function textBranchColor(b, t) {
+      const bright = clamp(0.32 + b.depth * 0.56 + (b.tier === 0 ? 0.22 : 0) - t * 0.14, 0.25, 0.98);
+      if (b.goldBias > 0.72) return `rgba(255, 224, 136, ${bright})`;
+      if (b.goldBias > 0.56) return `rgba(182, 255, 214, ${bright})`;
+      if (b.tier === 0) return `rgba(136, 255, 202, ${bright})`;
+      if (b.tier === 1) return `rgba(72, 244, 166, ${bright})`;
+      if (b.tier === 4) return `rgba(56, 212, 146, ${bright * 0.92})`;
+      return `rgba(88, 232, 168, ${bright * 0.88})`;
+    }
+
+    function renderTreeHalf(side, targetCtx) {
+      targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+      targetCtx.clearRect(0, 0, BUF_W, BUF_H);
+      targetCtx.setTransform(BUF_SCALE, 0, 0, BUF_SCALE, BUF_W / 2, BUF_H / 2 + 24);
+
+      // Har bir yarimning ichki yumshoq zumrad-oltin porlashi
+      const halo = targetCtx.createRadialGradient(side * 68, -110, 12, side * 78, -95, 210);
+      halo.addColorStop(0, "rgba(24, 186, 118, 0.20)");
+      halo.addColorStop(0.55, "rgba(10, 96, 60, 0.08)");
+      halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+      targetCtx.fillStyle = halo;
+      targetCtx.beginPath();
+      targetCtx.arc(side * 78, -95, 210, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      const waistHalo = targetCtx.createRadialGradient(side * 12, 26, 4, side * 12, 26, 92);
+      waistHalo.addColorStop(0, "rgba(244, 208, 108, 0.22)");
+      waistHalo.addColorStop(0.45, "rgba(42, 224, 144, 0.14)");
+      waistHalo.addColorStop(1, "rgba(0, 0, 0, 0)");
+      targetCtx.fillStyle = waistHalo;
+      targetCtx.beginPath();
+      targetCtx.arc(side * 12, 26, 92, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      const branches = allBranches
+        .filter((b) => b.side === side)
+        .sort((a, b) => a.depth - b.depth);
+
+      // 1-qavat: porlovchi yorug' tolalar
+      targetCtx.lineCap = "round";
+      branches.forEach((b) => {
+        targetCtx.strokeStyle = strokeBranchColor(b);
+        targetCtx.lineWidth = b.tier === 0 ? 1.55 : (b.tier === 1 ? 1.25 : (b.tier === 4 ? 1.1 : 0.65));
+        targetCtx.beginPath();
+        targetCtx.moveTo(b.x0, b.y0);
+        targetCtx.bezierCurveTo(b.x1, b.y1, b.x2, b.y2, b.x3, b.y3);
+        targetCtx.stroke();
+      });
+
+      // 2-qavat: 53 tildagi 1 200+ sevgi izhori (egri chiziqqa aniq terilgan)
+      targetCtx.textAlign = "center";
+      targetCtx.textBaseline = "middle";
+      const rnd = mulberry32(side === -1 ? 1117 : 8821);
+      let phraseIdx = Math.floor(rnd() * PHRASES.length);
+      let countLocal = 0;
+
+      branches.forEach((b) => {
+        const fontSize = b.tier === 0 ? 4.4 : (b.tier === 1 ? 4.5 : (b.tier === 2 ? 3.55 : (b.tier === 4 ? 3.9 : 2.85)));
+        const weight = b.tier <= 1 ? "700" : "600";
+        targetCtx.font = `${weight} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+
+        let dist = 4 + rnd() * 6;
+        while (dist < b.len - 6) {
+          const item = PHRASES[phraseIdx % PHRASES.length];
+          phraseIdx += 1 + Math.floor(rnd() * 3);
+          const text = item[0];
+          const w = targetCtx.measureText(text).width;
+          const midDist = dist + w * 0.5;
+          if (midDist + w * 0.38 > b.len) break;
+
+          const t = tAtArcLen(b, midDist);
+          const p = evalCubic(b, t);
+          const tan = evalCubicTan(b, t);
+          let ang = Math.atan2(tan.dy, tan.dx);
+          // Teskari bo'lib qolmasligi uchun yuqoriga o'girish
+          if (ang > Math.PI / 2) ang -= Math.PI;
+          else if (ang < -Math.PI / 2) ang += Math.PI;
+
+          targetCtx.save();
+          targetCtx.translate(p.x, p.y);
+          targetCtx.rotate(ang);
+          targetCtx.fillStyle = textBranchColor(b, t);
+          targetCtx.fillText(text, 0, 0);
+          targetCtx.restore();
+
+          // Tegib ko'rish (tap-to-inspect) uchun nuqtalar
+          if (b.tier <= 2 || b.tier === 4) {
+            phraseSpots.push({ x: p.x, y: p.y, side: b.side, text: item[0], lang: item[1] });
+          }
+
+          countLocal++;
+          dist += w + (b.tier === 3 ? 3.8 : 4.6) + rnd() * 3.5;
+        }
+      });
+
+      totalPhrases += countLocal;
+    }
+
+    function buildAllTrees() {
+      phraseSpots = [];
+      totalPhrases = 0;
+      buildTreeGeometry();
+      renderTreeHalf(-1, lctx);
+      renderTreeHalf(1, rctx);
+      treeStats.textContent = `${totalPhrases.toLocaleString("ru-RU")} ta izhor • ${PHRASES.length} xil tilda`;
+    }
+
+    // ---------------------------------------------------------
+    // 3. YORUG'LIK TO'LQINLARI, PORTAL VA YANGI RASM
+    // ---------------------------------------------------------
+    function drawAmbientDust() {
+      for (let i = 0; i < dust.length; i++) {
+        const d = dust[i];
+        const y = ((d.y - totalTime * d.vy) % 1 + 1) % 1;
+        const x = ((d.x + Math.sin(totalTime * 0.45 + d.phase) * 0.025 + totalTime * d.drift) % 1 + 1) % 1;
+        const tw = 0.22 + 0.78 * Math.abs(Math.sin(totalTime * 0.95 + d.phase));
+        const a = tw * Math.sin(y * Math.PI) * (d.gold ? 0.34 : 0.28);
+        if (a < 0.02) continue;
+        ctx.fillStyle = d.gold ? `rgba(248, 214, 120, ${a})` : `rgba(82, 246, 174, ${a})`;
+        ctx.beginPath();
+        ctx.arc(x * W, y * H, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawTreeCanvasWithTransform(imgCanvas, side, extraOffset, swayAngle, alpha) {
+      ctx.save();
+      ctx.translate(side * extraOffset, PIVOT_Y);
+      ctx.rotate(swayAngle);
+      ctx.translate(0, -PIVOT_Y);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(imgCanvas, -BASE_W / 2, -BASE_H / 2 - 24, BASE_W, BASE_H);
+      ctx.restore();
+    }
+
+    function drawGrowingComets(normT) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < growComets.length; i++) {
+        const c = growComets[i];
+        const lt = clamp((normT - c.delay) / c.dur, 0, 1);
+        if (lt <= 0 || lt >= 1) continue;
+        const e = easeOutCubic(lt);
+        const p = evalCubic(c.b, e);
+        const tail = evalCubic(c.b, Math.max(0, e - 0.14));
+
+        const col = c.gold ? "rgba(255, 224, 128," : "rgba(92, 255, 184,";
+        ctx.strokeStyle = `${col} ${0.72 * (1 - lt * 0.35)})`;
+        ctx.lineWidth = c.b.tier <= 1 ? 2.2 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        ctx.fillStyle = `${col} ${0.95 * (1 - lt * 0.3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, c.b.tier <= 1 ? 2.5 : 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawLivePulses(alpha, extraOffset, swayL, swayR) {
+      if (alpha <= 0.02) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < pulseSparks.length; i++) {
+        const sp = pulseSparks[i];
+        const b = sp.b;
+        const side = b.side;
+        const p = evalCubic(b, sp.t);
+        const edgeFade = Math.sin(sp.t * Math.PI);
+        const a = alpha * edgeFade * 0.78;
+        if (a < 0.04) continue;
+
+        ctx.save();
+        ctx.translate(side * extraOffset, PIVOT_Y);
+        ctx.rotate(side === -1 ? swayL : swayR);
+        ctx.translate(0, -PIVOT_Y);
+        ctx.fillStyle = sp.gold ? `rgba(255, 222, 126, ${a})` : `rgba(104, 255, 190, ${a})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, sp.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawPortalAndPhoto(alpha) {
+      if (alpha <= 0.01) return;
+      const cx = 0;
+      const cy = 4;
+      const baseR = 114;
+      const r = baseR * (0.82 + 0.18 * easeOutCubic(alpha));
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Markaziy chuqur zumrad fon (orqadagi uchqunlar yuzni buzmasligi uchun)
+      const backAura = ctx.createRadialGradient(cx, cy, r * 0.65, cx, cy, r * 1.48);
+      backAura.addColorStop(0, "rgba(2, 16, 11, 0.94)");
+      backAura.addColorStop(0.68, "rgba(20, 148, 96, 0.28)");
+      backAura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = backAura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Haqiqiy tiniq rasmni doira ichiga joylashtirish
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (photoLoaded && photoImg) {
+        ctx.translate(cx, cy);
+        ctx.rotate((CONFIG.RASM_BURISH * Math.PI) / 180);
+        const iw = photoImg.width, ih = photoImg.height;
+        const sc = Math.max((r * 2) / iw, (r * 2) / ih);
+        ctx.drawImage(photoImg, -(iw * sc) / 2, -(ih * sc) / 2, iw * sc, ih * sc);
+        // Chetlarga juda yengil zumrad-oltin kino soyasi
+        const vig = ctx.createRadialGradient(0, 0, r * 0.62, 0, 0, r);
+        vig.addColorStop(0, "rgba(0,0,0,0)");
+        vig.addColorStop(1, "rgba(3, 18, 12, 0.42)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+      } else {
+        // Agar yangi rasm hali yuklanmagan bo'lsa, sokin zaxira ko'rinish
+        const pg = ctx.createRadialGradient(cx, cy - 16, 8, cx, cy, r);
+        pg.addColorStop(0, "#104530");
+        pg.addColorStop(1, "#04160f");
+        ctx.fillStyle = pg;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.fillStyle = "rgba(222, 255, 238, 0.8)";
+        ctx.font = '500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(photoFailed ? `"${CONFIG.RASM}" topilmadi` : "Rasm yuklanmoqda...", cx, cy);
+      }
+      ctx.restore();
+
+      // Loki zumrad-oltin portal halqalari
+      ctx.lineWidth = 2.0;
+      const rimGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      rimGrad.addColorStop(0, "rgba(116, 255, 192, 0.92)");
+      rimGrad.addColorStop(0.5, "rgba(248, 214, 118, 0.95)");
+      rimGrad.addColorStop(1, "rgba(42, 224, 146, 0.88)");
+      ctx.strokeStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Aylanuvchi nozik tashqi halqa yoylari
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(totalTime * 0.22);
+      ctx.strokeStyle = "rgba(248, 214, 118, 0.48)";
+      ctx.lineWidth = 1.0;
+      for (let i = 0; i < 4; i++) {
+        const a0 = i * (Math.PI / 2) + 0.15;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 9, a0, a0 + 0.88);
+        ctx.stroke();
+      }
+      ctx.rotate(-totalTime * 0.36);
+      ctx.strokeStyle = "rgba(96, 252, 184, 0.42)";
+      for (let i = 0; i < 3; i++) {
+        const a0 = i * ((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 15, a0, a0 + 1.15);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Halqa atrofida aylanadigan yorug' uchqunlar
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < rimOrbs.length; i++) {
+        const o = rimOrbs[i];
+        const a = o.angle + totalTime * o.speed;
+        const ox = cx + Math.cos(a) * (r + 11 + o.radiusOff * 0.65);
+        const oy = cy + Math.sin(a) * (r + 11 + o.radiusOff * 0.65);
+        ctx.fillStyle = o.gold ? "rgba(255, 224, 132, 0.85)" : "rgba(104, 255, 192, 0.8)";
+        ctx.beginPath();
+        ctx.arc(ox, oy, o.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // ---------------------------------------------------------
+    // 4. BOSQICHLARNI BOSHQARISH
+    // ---------------------------------------------------------
+    function setActiveBtn(which) {
+      btnTree.classList.toggle("active", which === "tree");
+      btnPhoto.classList.toggle("active", which === "photo");
+    }
+
+    function resetCamera() {
+      zoomedFlag = false;
+      targetZoom = 1.0;
+      targetPanX = 0;
+      targetPanY = 0;
+      btnZoom.classList.remove("active");
+    }
+
+    function startGrowing() {
+      clearTimers();
+      resetCamera();
+      introOverlay.classList.add("hidden");
+      nameReveal.classList.remove("visible");
+      treeStats.classList.remove("visible");
+      phraseToast.classList.remove("visible");
+      controls.classList.add("visible");
+      setActiveBtn("tree");
+      stage = "growing";
+      stageTime = 0;
+      partAmount = 0;
+      portalAlpha = 0;
+      swayBoost = 0;
+    }
+
+    function openPhotoReveal() {
+      if (stage === "intro") return;
+      clearTimers();
+      resetCamera();
+      setActiveBtn("photo");
+      treeStats.classList.remove("visible");
+      phraseToast.classList.remove("visible");
+      stage = "revealing";
+      stageTime = 0;
+    }
+
+    function showFullTree() {
+      if (stage === "intro") return;
+      clearTimers();
+      resetCamera();
+      setActiveBtn("tree");
+      nameReveal.classList.remove("visible");
+      treeStats.classList.add("visible");
+      stage = "closing";
+      stageTime = 0;
+    }
+
+    function replayAll() {
+      clearTimers();
+      resetCamera();
+      stage = "intro";
+      stageTime = 0;
+      partAmount = 0;
+      portalAlpha = 0;
+      swayBoost = 0;
+      controls.classList.remove("visible");
+      nameReveal.classList.remove("visible");
+      treeStats.classList.remove("visible");
+      phraseToast.classList.remove("visible");
+      introOverlay.classList.remove("hidden");
+      setActiveBtn("");
+    }
+
+    function showToast(text, lang) {
+      phraseToast.innerHTML = `${text}<span>• ${lang}</span>`;
+      phraseToast.classList.add("visible");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => phraseToast.classList.remove("visible"), 2700);
+    }
+
+    // ---------------------------------------------------------
+    // 5. ASOSIY RENDER (60 FPS, har kadr toza — 0% xiralashish)
+    // ---------------------------------------------------------
+    function render(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      totalTime += dt;
+      stageTime += dt;
+
+      // Jonli uchqunlarni harakatlantirish
+      for (let i = 0; i < pulseSparks.length; i++) {
+        pulseSparks[i].t += pulseSparks[i].speed * dt;
+        if (pulseSparks[i].t > 1) pulseSparks[i].t -= 1;
+      }
+
+      zoom = lerp(zoom, targetZoom, Math.min(1, dt * 8.5));
+      panX = lerp(panX, targetPanX, Math.min(1, dt * 10));
+      panY = lerp(panY, targetPanY, Math.min(1, dt * 10));
+
+      ctx.clearRect(0, 0, W, H);
+      drawAmbientDust();
+
+      if (stage !== "intro") {
+        // Bosqich progresslari
+        if (stage === "growing") {
+          const p = clamp(stageTime / 4.8, 0, 1);
+          if (p >= 1) {
+            stage = "tree";
+            stageTime = 0;
+            treeStats.classList.add("visible");
+            // Daraxt to'liq ochilib 5 soniya turgach, shoxlar qimirlab rasm chiqadi
+            schedule(() => {
+              if (stage === "tree" && !zoomedFlag) openPhotoReveal();
+            }, 5200);
+          }
+        } else if (stage === "revealing") {
+          // Avval shoxlar jonli tebranadi (0..0.7s), keyin parda kabi ikki tomonga ochiladi
+          swayBoost = Math.sin(clamp(stageTime / 1.4, 0, 1) * Math.PI) * 0.042;
+          const partT = clamp((stageTime - 0.55) / 1.75, 0, 1);
+          partAmount = easeInOutCubic(partT);
+          portalAlpha = easeOutCubic(clamp((stageTime - 0.95) / 1.45, 0, 1));
+          if (stageTime > 2.4) {
+            stage = "photo";
+            stageTime = 0;
+            swayBoost = 0;
+            partAmount = 1;
+            portalAlpha = 1;
+            nameReveal.classList.add("visible");
+          }
+        } else if (stage === "closing") {
+          const p = clamp(stageTime / 1.35, 0, 1);
+          partAmount = lerp(partAmount, 0, Math.min(1, dt * 4.5));
+          portalAlpha = lerp(portalAlpha, 0, Math.min(1, dt * 6.5));
+          swayBoost = Math.sin(p * Math.PI) * 0.024;
+          if (p >= 1) {
+            partAmount = 0;
+            portalAlpha = 0;
+            swayBoost = 0;
+            stage = "tree";
+            stageTime = 0;
+          }
+        }
+
+        // Daraxtning tabiiy mayin tebranishi
+        const swayAmp = 0.011 + swayBoost;
+        const swayL = Math.sin(totalTime * 0.85) * swayAmp - partAmount * 0.085;
+        const swayR = Math.sin(totalTime * 0.85 + 0.55) * swayAmp + partAmount * 0.085;
+        const spread = partAmount * 148;
+        const treeAlpha = 1 - partAmount * 0.28;
+
+        ctx.save();
+        ctx.translate(artCX + panX, artCY + panY);
+        ctx.scale(artScale * zoom, artScale * zoom);
+
+        if (stage === "growing") {
+          const normT = clamp(stageTime / 4.8, 0, 1);
+          const revealR = easeOutCubic(normT) * 410;
+
+          // Markazdan tashqariga silliq yoyilib o'sish
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 26, revealR, 0, Math.PI * 2);
+          ctx.clip();
+          drawTreeCanvasWithTransform(leftTreeCanvas, -1, 0, swayL, 1);
+          drawTreeCanvasWithTransform(rightTreeCanvas, 1, 0, swayR, 1);
+          ctx.restore();
+
+          drawGrowingComets(normT);
+        } else {
+          drawTreeCanvasWithTransform(leftTreeCanvas, -1, spread, swayL, treeAlpha);
+          drawTreeCanvasWithTransform(rightTreeCanvas, 1, spread, swayR, treeAlpha);
+          drawLivePulses(stage === "photo" ? 0.55 : 0.9, spread, swayL, swayR);
+          drawPortalAndPhoto(portalAlpha);
+        }
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // ---------------------------------------------------------
+    // 6. TUGMALAR, PINCH-TO-ZOOM VA SHOXGA TEGIB O'QISH
+    // ---------------------------------------------------------
+    btnOpen.addEventListener("click", startGrowing);
+    btnPhoto.addEventListener("click", openPhotoReveal);
+    btnTree.addEventListener("click", showFullTree);
+    btnReplay.addEventListener("click", replayAll);
+
+    btnZoom.addEventListener("click", () => {
+      if (stage === "intro") return;
+      zoomedFlag = !zoomedFlag;
+      targetZoom = zoomedFlag ? 3.0 : 1.0;
+      btnZoom.classList.toggle("active", zoomedFlag);
+      if (zoomedFlag) {
+        clearTimers();
+        targetPanX = 0;
+        targetPanY = stage === "photo" ? 0 : 75 * artScale;
+        clampPan();
+      } else {
+        targetPanX = 0;
+        targetPanY = 0;
+      }
+    });
+
+    function pointerDist() {
+      const vals = Array.from(activePointers.values());
+      return Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
+    }
+    function pointerMid() {
+      const vals = Array.from(activePointers.values());
+      return { x: (vals[0].x + vals[1].x) * 0.5, y: (vals[0].y + vals[1].y) * 0.5 };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (stage === "intro") return;
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        downX = e.clientX;
+        downY = e.clientY;
+        dragBaseX = targetPanX;
+        dragBaseY = targetPanY;
+      } else if (activePointers.size === 2) {
+        clearTimers();
+        pinchStartDist = Math.max(10, pointerDist());
+        pinchStartZoom = targetZoom;
+        const m = pointerMid();
+        pinchMidX = m.x;
+        pinchMidY = m.y;
+        dragBaseX = targetPanX;
+        dragBaseY = targetPanY;
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        targetZoom = clamp(pinchStartZoom * (pointerDist() / pinchStartDist), 1.0, 4.2);
+        zoomedFlag = targetZoom > 1.08;
+        btnZoom.classList.toggle("active", zoomedFlag);
+        const m = pointerMid();
+        targetPanX = dragBaseX + (m.x - pinchMidX);
+        targetPanY = dragBaseY + (m.y - pinchMidY);
+        clampPan();
+      } else if (activePointers.size === 1 && targetZoom > 1.05) {
+        targetPanX = dragBaseX + (e.clientX - downX);
+        targetPanY = dragBaseY + (e.clientY - downY);
+        clampPan();
+      }
+    });
+
+    function onPointerEnd(e) {
+      const wasSingle = activePointers.size === 1;
+      activePointers.delete(e.pointerId);
+
+      if (wasSingle && stage !== "intro") {
+        const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (moved < 10) {
+          const now = Date.now();
+          if (now - lastTap < 270) {
+            zoomedFlag = !zoomedFlag;
+            targetZoom = zoomedFlag ? 2.8 : 1.0;
+            btnZoom.classList.toggle("active", zoomedFlag);
+            if (!zoomedFlag) {
+              targetPanX = 0;
+              targetPanY = 0;
+            } else {
+              clearTimers();
+              targetPanX = (artCX - e.clientX) * 0.85;
+              targetPanY = (artCY - e.clientY) * 0.85;
+              clampPan();
+            }
+            lastTap = 0;
+          } else {
+            lastTap = now;
+            // Daraxt shoxiga tegilganda o'sha joydagi izhor va tilini ko'rsatish
+            if (stage === "tree" || stage === "growing") {
+              const lx = (e.clientX - artCX - panX) / (artScale * zoom);
+              const ly = (e.clientY - artCY - panY) / (artScale * zoom);
+              let best = null, bestD = 32;
+              for (let i = 0; i < phraseSpots.length; i++) {
+                const s = phraseSpots[i];
+                const d = Math.hypot(s.x - lx, s.y - ly);
+                if (d < bestD) { bestD = d; best = s; }
+              }
+              if (best) showToast(best.text, best.lang);
+            }
+          }
+        }
+      }
+    }
+    canvas.addEventListener("pointerup", onPointerEnd);
+    canvas.addEventListener("pointercancel", onPointerEnd);
+
+    canvas.addEventListener("wheel", (e) => {
+      if (stage === "intro") return;
+      e.preventDefault();
+      targetZoom = clamp(targetZoom - e.deltaY * 0.0022, 1.0, 4.2);
+      zoomedFlag = targetZoom > 1.08;
+      btnZoom.classList.toggle("active", zoomedFlag);
+      if (zoomedFlag) clearTimers();
+      clampPan();
+    }, { passive: false });
+
+    // Ishga tushirish
+    buildAllTrees();
+
+    const img = new Image();
+    img.onload = () => {
+      photoImg = img;
+      photoLoaded = true;
+    };
+    img.onerror = () => {
+      photoFailed = true;
+    };
+    img.src = CONFIG.RASM;
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
